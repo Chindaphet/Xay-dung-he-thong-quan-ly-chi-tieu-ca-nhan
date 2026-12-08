@@ -3,8 +3,10 @@ import useLanguage from "./hooks/useLanguage";
 import { useEffect, useState } from "react";
 import {
     login,
+    loginWithGoogle,
     register,
     getCurrentUser,
+    onAuthStateChange,
     logout,
     requestPasswordReset,
     resetPassword,
@@ -181,8 +183,6 @@ function App() {
     const [registerEmail, setRegisterEmail] = useState("");
     const [registerPassword, setRegisterPassword] = useState("");
     const [registerConfirmPassword, setRegisterConfirmPassword] = useState("");
-    const [registerLanguage, setRegisterLanguage] = useState(language);
-    const [registerLanguageOpen, setRegisterLanguageOpen] = useState(false);
     const [registerError, setRegisterError] = useState("");
     const [registerSuccess, setRegisterSuccess] = useState("");
 
@@ -212,21 +212,76 @@ function App() {
     const [error, setError] = useState("");
     const [passwordChangedMessage, setPasswordChangedMessage] = useState("");
 
-    // Check authentication when the application starts
+    // Check authentication when the application starts and subscribe to Supabase auth changes
     useEffect(() => {
+        let isMounted = true;
+
         const checkAuthentication = async () => {
             try {
                 const currentUser = await getCurrentUser();
-                setUser(currentUser);
+                if (isMounted) {
+                    setUser(currentUser);
+                }
             } catch {
-                setUser(null);
+                if (isMounted) {
+                    setUser(null);
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
 
         checkAuthentication();
+
+        const {
+            data: { subscription },
+        } = onAuthStateChange(async (event) => {
+            if (!isMounted) return;
+
+            if (event === "PASSWORD_RECOVERY") {
+                setResetToken("supabase-recovery");
+                return;
+            }
+
+            if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+                try {
+                    const currentUser = await getCurrentUser();
+                    if (isMounted) {
+                        setUser(currentUser);
+                        setLoading(false);
+                    }
+                } catch {
+                    if (isMounted) {
+                        setLoading(false);
+                    }
+                }
+            } else if (event === "SIGNED_OUT") {
+                setUser(null);
+            }
+        });
+
+        return () => {
+            isMounted = false;
+            subscription?.unsubscribe();
+        };
     }, []);
+
+    // Handle Google OAuth login
+    const handleGoogleLogin = async () => {
+        setError("");
+        setRegisterError("");
+        setSubmitting(true);
+        try {
+            await loginWithGoogle();
+        } catch (err) {
+            const msg = err.message || "Google sign-in failed.";
+            setError(msg);
+            setRegisterError(msg);
+            setSubmitting(false);
+        }
+    };
 
     // Handle login
     const handleLogin = async (event) => {
@@ -273,7 +328,7 @@ function App() {
                 full_name: registerFullName.trim(),
                 email: registerEmail.trim(),
                 password: registerPassword,
-                preferred_language: registerLanguage,
+                preferred_language: language,
             });
 
             setRegisterSuccess(
@@ -862,6 +917,25 @@ function App() {
                         </button>
                     </form>
 
+                    <div className="auth-divider">
+                        <span>{t("auth.or", "or")}</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="google-auth-button"
+                        onClick={handleGoogleLogin}
+                        disabled={submitting}
+                    >
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.21 24 12 24Z" />
+                            <path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.34s.14-1.6.39-2.34V6.21H1.01A11.98 11.98 0 0 0 0 11.69c0 1.94.46 3.77 1.01 5.48l4.01-3.14Z" />
+                            <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z" />
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+
                     <button
                         type="button"
                         className="forgot-back-button"
@@ -980,6 +1054,25 @@ function App() {
                                 : t("auth.signIn")}
                         </button>
                 </form>
+
+                <div className="auth-divider">
+                    <span>{t("auth.or", "or")}</span>
+                </div>
+
+                <button
+                    type="button"
+                    className="google-auth-button"
+                    onClick={handleGoogleLogin}
+                    disabled={submitting}
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                        <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.21 24 12 24Z" />
+                        <path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.34s.14-1.6.39-2.34V6.21H1.01A11.98 11.98 0 0 0 0 11.69c0 1.94.46 3.77 1.01 5.48l4.01-3.14Z" />
+                        <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                </button>
                                 <button
                     type="button"
                    className="forgot-back-button"
