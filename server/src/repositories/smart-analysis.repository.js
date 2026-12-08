@@ -73,28 +73,45 @@ const getExpenseByCategory = async (userId,startDate,endDate) => {
 };
 
 // Get monthly income and expense trends
-const getMonthlyExpenseTrend = async (userId,startDate,endDate) => {
+const getMonthlyExpenseTrend = async (userId, startDate, endDate) => {
     const query = `
+        WITH months AS (
+            SELECT
+                generate_series(
+                    DATE_TRUNC('month', $2::DATE),
+                    DATE_TRUNC('month', $3::DATE),
+                    INTERVAL '1 month'
+                )::DATE AS month_start
+        ),
+        monthly_transactions AS (
+            SELECT
+                DATE_TRUNC(
+                    'month',
+                    transaction_date
+                )::DATE AS month_start,
+                COALESCE(
+                    SUM(amount) FILTER (WHERE type = 'income'),
+                    0
+                ) AS income,
+                COALESCE(
+                    SUM(amount) FILTER (WHERE type = 'expense'),
+                    0
+                ) AS expenses
+            FROM transactions
+            WHERE user_id = $1
+              AND transaction_date >= $2::DATE
+              AND transaction_date <= $3::DATE
+              AND deleted_at IS NULL
+            GROUP BY DATE_TRUNC('month', transaction_date)
+        )
         SELECT
-            TO_CHAR(
-                DATE_TRUNC('month', transaction_date),
-                'YYYY-MM'
-            ) AS month,
-            COALESCE(
-                SUM(amount) FILTER (WHERE type = 'income'),
-                0
-            ) AS income,
-            COALESCE(
-                SUM(amount) FILTER (WHERE type = 'expense'),
-                0
-            ) AS expenses
-        FROM transactions
-        WHERE user_id = $1
-          AND transaction_date >= $2::DATE
-          AND transaction_date <= $3::DATE
-          AND deleted_at IS NULL
-        GROUP BY DATE_TRUNC('month', transaction_date)
-        ORDER BY DATE_TRUNC('month', transaction_date) ASC;
+            TO_CHAR(m.month_start, 'YYYY-MM') AS month,
+            COALESCE(mt.income, 0) AS income,
+            COALESCE(mt.expenses, 0) AS expenses
+        FROM months m
+        LEFT JOIN monthly_transactions mt
+            ON mt.month_start = m.month_start
+        ORDER BY m.month_start ASC;
     `;
 
     const { rows } = await pool.query(query, [

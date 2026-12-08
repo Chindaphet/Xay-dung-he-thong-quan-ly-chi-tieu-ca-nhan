@@ -7,7 +7,6 @@ const {
     validateDashboardDateRange,
 } = require("../validators/dashboard.validator");
 
-
 // Calculate percentage change
 const calculatePercentageChange = (current, previous) => {
     if (previous === 0) {
@@ -18,7 +17,6 @@ const calculatePercentageChange = (current, previous) => {
         (((current - previous) / previous) * 100).toFixed(2)
     );
 };
-
 
 // Get smart analysis overview
 const getSmartAnalysis = async (userId, startDate, endDate) => {
