@@ -53,11 +53,17 @@ function Sidebar({
     const { t } = useLanguage();
 
     const handleNavigate = (pageId) => {
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
         onNavigate?.(pageId);
         onClose?.();
     };
 
     const handleLogout = () => {
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
         onClose?.();
         onLogout?.();
     };
@@ -76,7 +82,6 @@ function Sidebar({
             <aside
                 id="main-sidebar"
                 className={`sidebar ${isOpen ? "sidebar-open" : ""}`}
-                aria-hidden={!isOpen}
                 inert={!isOpen}
             >
                 <div className="sidebar-brand">

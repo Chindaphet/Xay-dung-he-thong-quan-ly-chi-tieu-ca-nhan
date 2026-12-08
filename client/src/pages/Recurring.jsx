@@ -799,7 +799,7 @@ const filteredRecurring = recurringTransactions.filter(
 
                                                 return (
                                                     <tr key={recurring.recurring_id}>
-                                                        <td>
+                                                        <td data-label={t("recurring.description")}>
                                                             <strong>
                                                                 {recurring.description || "-"}
                                                             </strong>
@@ -809,34 +809,34 @@ const filteredRecurring = recurringTransactions.filter(
                                                             </small>
                                                         </td>
 
-                                                        <td>
+                                                        <td data-label={t("recurring.category")}>
                                                             {category?.name ||
                                                                 t("transactions.unknown")}
                                                         </td>
 
-                                                        <td>
+                                                        <td data-label={t("recurring.transactionType")}>
                                                             {recurring.type === "income"
                                                                 ? t("recurring.income")
                                                                 : t("recurring.expense")}
                                                         </td>
 
-                                                        <td>
+                                                        <td data-label={t("recurring.amount")}>
                                                             {Number(
                                                                 recurring.amount
                                                             ).toLocaleString("vi-VN")} ₫
                                                         </td>
 
-                                                        <td>
+                                                        <td data-label={t("recurring.frequency")}>
                                                             {t(`recurring.${recurring.frequency}`)}
                                                         </td>
 
-                                                        <td>
+                                                        <td data-label={t("recurring.nextDueDate")}>
                                                             {formatDate(
                                                                 recurring.next_due_date
                                                             )}
                                                         </td>
 
-                                                        <td>
+                                                        <td data-label={t("recurring.status")}>
                                                             <span
                                                                 className={
                                                                     recurring.is_active
@@ -850,7 +850,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                             </span>
                                                         </td>
 
-                                                        <td className="recurring-actions">
+                                                        <td className="recurring-actions" data-label={t("common.actions")}>
                                                             <button
                                                                 type="button"
                                                                 className="recurring-edit-button"
