@@ -53,7 +53,7 @@ function RecentTransactions({ data = [] }) {
                                     transaction.type === "income";
                                 return (
                                     <tr key={transaction.transactions_id}>
-                                        <td>
+                                        <td data-label={t("recentTransactions.description")}>
                                             <div className="transaction-description">
                                                 <strong>{transaction.description || t("recentTransactions.untitled")}</strong>
                                                 <span>
@@ -62,15 +62,15 @@ function RecentTransactions({ data = [] }) {
                                                 </span>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label={t("recentTransactions.category")}>
                                             {transaction.category_name ||t("recentTransactions.uncategorized")}
                                                 
                                         </td>
-                                        <td>
+                                        <td data-label={t("recentTransactions.date")}>
                                             {formatDate(transaction.transaction_date,language)}
                                         </td>
 
-                                        <td>
+                                        <td data-label={t("recentTransactions.type")}>
                                             <span
                                                 className={`transaction-type ${
                                                     isIncome
@@ -84,6 +84,7 @@ function RecentTransactions({ data = [] }) {
                                         </td>
 
                                         <td
+                                            data-label={t("recentTransactions.amount")}
                                             className={`amount-column ${
                                                 isIncome
                                                     ? "amount-income"

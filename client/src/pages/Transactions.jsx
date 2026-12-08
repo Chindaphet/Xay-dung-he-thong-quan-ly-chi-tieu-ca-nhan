@@ -42,6 +42,7 @@ function Transactions({
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [formError, setFormError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
 
     // Add Transaction Form State
@@ -119,7 +120,15 @@ function Transactions({
 
     // Open Add Transaction Form
     const handleOpenForm = () => {
+        setFormError("");
+        setEditingTransactionId(null);
         setShowForm(true);
+        setTimeout(() => {
+            transactionFormRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        }, 80);
     };
     const handleEditTransaction = (transaction) => {
     setEditingTransactionId(transaction.transactions_id);
@@ -180,6 +189,7 @@ const handleCancelDelete = () => {
 };
     // Close Add Transaction Form
     const handleCloseForm = () => {
+        setFormError("");
         setShowForm(false);
         setEditingTransactionId(null);
         setFormData({
@@ -195,7 +205,7 @@ const handleCancelDelete = () => {
     // Create a new transaction
     const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
+    setFormError("");
 
     const transactionData = {
         type: formData.type,
@@ -230,7 +240,7 @@ const handleCancelDelete = () => {
 
         setRetryCount((count) => count + 1);
     } catch (error) {
-        setError(error.message || t("transactions.saveFailed"));
+        setFormError(error.message || t("transactions.saveFailed"));
     }
 };
 
@@ -360,6 +370,12 @@ const handleCancelDelete = () => {
                                                 {t("transactions.cancel")}
                                             </button>
                                         </div>
+
+                                        {formError && (
+                                            <div className="dashboard-error" role="alert" style={{ marginBottom: 14 }}>
+                                                <p>{formError}</p>
+                                            </div>
+                                        )}
 
                                         <form
                                             className="transaction-form"
@@ -656,7 +672,7 @@ const handleCancelDelete = () => {
 
                                                     return (
                                                         <tr key={transaction.transactions_id}>
-                                                            <td className="transaction-actions">
+                                                            <td className="transaction-actions" data-label={t("common.actions")}>
                                                                 {transaction.recurring_id ? (
                                                                     <span>-</span>
                                                                 ) : (    
@@ -680,11 +696,11 @@ const handleCancelDelete = () => {
                                                                     </>
                                                                 )}
                                                             </td>
-                                                            <td>{new Date(transaction.transaction_date).toLocaleDateString("en-GB")}</td>
-                                                            <td>{transaction.description || "-"}</td>
-                                                            <td>{category?.name || t("transactions.unknown")}</td>
-                                                            <td>{transaction.type}</td>
-                                                            <td>{Number(transaction.amount).toLocaleString("vi-VN")} ₫</td>
+                                                            <td data-label={t("transactions.date")}>{new Date(transaction.transaction_date).toLocaleDateString("en-GB")}</td>
+                                                            <td data-label={t("transactions.description")}>{transaction.description || "-"}</td>
+                                                            <td data-label={t("transactions.category")}>{category?.name || t("transactions.unknown")}</td>
+                                                            <td data-label={t("transactions.transactionType")}>{transaction.type}</td>
+                                                            <td data-label={t("transactions.amount")}>{Number(transaction.amount).toLocaleString("vi-VN")} ₫</td>
                                                         </tr>
                                                     );
                                                 })

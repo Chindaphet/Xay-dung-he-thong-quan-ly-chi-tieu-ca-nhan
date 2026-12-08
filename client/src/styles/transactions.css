@@ -206,19 +206,6 @@
     .transactions-content .transactions-table td {
         padding: 12px 10px;
     }
-    /* Transaction Action Column */
-.transactions-content .transactions-table th:first-child,
-.transactions-content .transactions-table td:first-child {
-    width: 90px;
-    min-width: 90px;
-    white-space: nowrap;
-}
-
-.transactions-content .transactions-table td.transaction-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
 }
 /* ========================================
    ADD TRANSACTION FORM
