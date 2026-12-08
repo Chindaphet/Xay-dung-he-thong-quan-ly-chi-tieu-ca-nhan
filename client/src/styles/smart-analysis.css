@@ -117,7 +117,7 @@
 
 .analysis-summary-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
 }
 
@@ -157,6 +157,9 @@
 .analysis-card.balance strong {
     color: #7652d5;
 }
+.analysis-card.savings strong {
+    color: #0d9488;
+}
 .analysis-card-heading {
     display: flex;
     align-items: center;
@@ -174,6 +177,23 @@
     border: 1px solid var(--border-color, #eeeaf5);
     border-radius: 14px;
     box-shadow: 0 3px 12px rgba(35, 25, 70, 0.04);
+}
+/* Monthly Spending Trend */
+
+.analysis-trend-chart {
+    width: 100%;
+    height: 320px;
+    min-width: 0;
+
+    --chart-text: var(--text-secondary, #777487);
+    --chart-grid: var(--border-color, #e7e4ef);
+    --chart-tooltip-bg: var(--card-background, #fff);
+    --chart-tooltip-border: var(--border-color, #e7e4ef);
+}
+@media (max-width: 600px) {
+    .analysis-trend-chart {
+        height: 280px;
+    }
 }
 
 /* Expense Comparison */

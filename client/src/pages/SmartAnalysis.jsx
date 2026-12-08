@@ -10,7 +10,16 @@ import useLanguage from "../hooks/useLanguage";
 import Header from "../components/layout/Header";
 import { getSmartAnalysis } from "../services/api";
 import "../styles/smart-analysis.css";
-
+import {
+    ResponsiveContainer,
+    LineChart,
+    Line,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    Legend,
+} from "recharts";
 // Get local date in YYYY-MM-DD format
 const getLocalDate = () => {
     const now = new Date();
@@ -110,6 +119,18 @@ function SmartAnalysis({
     const summary = analysisData?.summary;
     const comparison = analysisData?.expense_comparison;
     const budget = analysisData?.budget_analysis;
+    const monthlyTrend = (analysisData?.monthly_trend || []).map((item) => ({
+        ...item,
+        income: Number(item.income) || 0,
+        expenses: Number(item.expenses) || 0,
+    }));
+    const totalIncome = Number(summary?.total_income) || 0;
+    const netBalance = Number(summary?.net_balance) || 0;
+
+    const savingsRate =
+        totalIncome > 0
+            ? (netBalance / totalIncome) * 100
+            : null;
 
     return (
         <div className="dashboard-layout">
@@ -238,6 +259,17 @@ function SmartAnalysis({
                                             {formatCurrency(summary?.net_balance)}
                                         </strong>
                                     </div>
+                                    <div className="analysis-card savings">
+                                    <div className="analysis-card-heading">
+                                        <TrendingUp size={22} strokeWidth={2} />
+                                        <span>
+                                            {t("summary.savingsRate")}
+                                        </span>
+                                    </div>
+                                    <strong>
+                                        {formatPercentage(savingsRate)}
+                                    </strong>
+                                </div>
                                 </div>
                             </section>
 
@@ -284,7 +316,114 @@ function SmartAnalysis({
                                     </div>
                                 </div>
                             </section>
+                            {/* Monthly Spending Trend */}
+<section className="analysis-section">
+    <h2>
+        {t("smartAnalysis.monthlyTrend")}
+    </h2>
 
+    <div className="analysis-panel">
+        {monthlyTrend.length > 0 ? (
+            <div className="analysis-trend-chart">
+            <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                    data={monthlyTrend}
+                    margin={{
+                        top: 10,
+                        right: 30,
+                        left: 10,
+                        bottom: 20,
+                    }}
+                >
+                    <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--chart-grid)"
+                        vertical={false}
+                    />
+
+                    <XAxis
+                        dataKey="month"
+                        tickFormatter={(value) => {
+                            const [year, month] = value.split("-");
+                            return `${month}/${year}`;
+                        }}
+                        tick={{ fill: "var(--chart-text)", fontSize: 12 }}
+                        tickMargin={10}
+                        minTickGap={20}
+                    />
+
+                    <YAxis
+                        tickFormatter={(value) =>
+                            new Intl.NumberFormat("vi-VN", {
+                                notation: "compact",
+                                maximumFractionDigits: 1,
+                            }).format(value) + " ₫"
+                        }
+                        tick={{ fill: "var(--chart-text)", fontSize: 12 }}
+                    />
+
+                    <Tooltip
+                        labelFormatter={(value) => {
+                            const [year, month] = String(value).split("-");
+                            return `${month}/${year}`;
+                        }}
+                        formatter={(value, name) => [
+                            formatCurrency(value),
+                            name,
+                        ]}
+                        contentStyle={{
+                            backgroundColor: "var(--chart-tooltip-bg)",
+                            color: "var(--chart-text)",
+                            borderRadius: "10px",
+                            border: "1px solid var(--chart-tooltip-border)",
+                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
+                        }}
+                        labelStyle={{
+                            color: "var(--chart-text)",
+                            fontWeight: 600,
+                            marginBottom: "6px",
+                        }}
+                    />
+
+                    <Legend
+                        verticalAlign="bottom"
+                        align="center"
+                        iconType="circle"
+                        wrapperStyle={{
+                            paddingTop: "20px",
+                            color: "var(--chart-text)",
+                        }}
+                    />
+
+                <Line
+                    type="monotone"
+                    dataKey="income"
+                    name={t("smartAnalysis.income")}
+                    stroke="#16a36a"
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 7 }}
+                    connectNulls
+                />
+
+                <Line
+                    type="monotone"
+                    dataKey="expenses"
+                    name={t("smartAnalysis.expenses")}
+                    stroke="#e05252"
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 7 }}
+                    connectNulls
+                />
+                </LineChart>
+            </ResponsiveContainer>
+            </div>
+        ) : (
+            <p>{t("smartAnalysis.noTrendData")}</p>
+        )}
+    </div>
+</section>
                             {/* Category Analysis */}
                             <section className="analysis-section">
                                 <h2>
