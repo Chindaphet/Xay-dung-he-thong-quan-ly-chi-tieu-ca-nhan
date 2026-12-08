@@ -1,206 +1,239 @@
+import { supabase } from "./supabase";
 
-const API_BASE_URL = "http://localhost:6116/api";
+const ensureUserProfile = async (authUser) => {
+    if (!authUser) return null;
 
-// Login
-export const login = async (identifier, password) => {
-    const response = await fetch(
-        `${API_BASE_URL}/auth/login`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
+    const { data: existing, error: fetchError } = await supabase
+        .from("users")
+        .select("*")
+        .eq("user_id", authUser.id)
+        .maybeSingle();
+
+    if (fetchError) {
+        throw new Error(fetchError.message);
+    }
+
+    if (existing) {
+        return existing;
+    }
+
+    const email = authUser.email || "";
+    const meta = authUser.user_metadata || {};
+    const baseUsername = (
+        meta.username ||
+        email.split("@")[0] ||
+        "user"
+    )
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "");
+
+    const username =
+        baseUsername.length >= 3
+            ? `${baseUsername.slice(0, 35)}_${authUser.id.slice(0, 6)}`
+            : `user_${authUser.id.slice(0, 8)}`;
+
+    const fullName = (
+        meta.full_name ||
+        meta.name ||
+        email.split("@")[0] ||
+        "User"
+    ).slice(0, 100);
+
+    const preferredLanguage = ["vi", "en", "th", "lo"].includes(
+        meta.preferred_language
+    )
+        ? meta.preferred_language
+        : "vi";
+
+    const { data: created, error: insertError } = await supabase
+        .from("users")
+        .upsert(
+            {
+                user_id: authUser.id,
+                username,
+                full_name: fullName,
+                email,
+                preferred_language: preferredLanguage,
+                avatar_url: meta.avatar_url || meta.picture || null,
             },
-            body: JSON.stringify({
-                identifier,
-                password,
-            }),
-        }
-    );
+            { onConflict: "user_id" }
+        )
+        .select("*")
+        .single();
 
-    const result = await response.json();
-    if (!response.ok) {
-        const error = new Error(
-            result.message || "Login failed."
-        );
-
-        error.status = response.status;
-        error.details = result.details || null;
-        throw error;
+    if (insertError) {
+        throw new Error(insertError.message);
     }
 
-    const { accessToken, refreshToken, user } = result.data;
-    if (!accessToken || !refreshToken) {
-        throw new Error("Invalid login response from server.");
-    }
+    await supabase
+        .from("user_settings")
+        .upsert({ user_id: authUser.id }, { onConflict: "user_id" });
 
-    localStorage.setItem("accessToken", accessToken);
-    localStorage.setItem("refreshToken", refreshToken);
-
-    return user;
+    return created;
 };
 
-// Register
-export const register = async (userData) => {
-    const response = await fetch(
-        `${API_BASE_URL}/auth/register`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(userData),
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        const error = new Error(
-            result.message || "Registration failed."
-        );
-
-        error.status = response.status;
-        error.details = result.details || null;
-
-        throw error;
+// Login with email and password via Supabase Auth
+export const login = async (identifier, password) => {
+    const trimmed = String(identifier || "").trim().toLowerCase();
+    if (!trimmed.includes("@")) {
+        throw new Error("Please sign in with your email address.");
     }
 
-    return result.data.user;
+    const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmed,
+        password,
+    });
+
+    if (error) {
+        throw new Error(error.message || "Login failed.");
+    }
+
+    return ensureUserProfile(data.user);
+};
+
+// Login / Sign up with Google OAuth via Supabase Auth
+export const loginWithGoogle = async () => {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+            redirectTo: window.location.origin,
+        },
+    });
+
+    if (error) {
+        throw new Error(error.message || "Google sign-in failed.");
+    }
+
+    return data;
+};
+
+// Register with email and password via Supabase Auth
+export const register = async (userData) => {
+    const { data, error } = await supabase.auth.signUp({
+        email: String(userData.email || "").trim().toLowerCase(),
+        password: userData.password,
+        options: {
+            data: {
+                username: String(userData.username || "").trim().toLowerCase(),
+                full_name: String(userData.full_name || "").trim(),
+                preferred_language: userData.preferred_language || "vi",
+            },
+        },
+    });
+
+    if (error) {
+        throw new Error(error.message || "Registration failed.");
+    }
+
+    if (data.session && data.user) {
+        return ensureUserProfile(data.user);
+    }
+
+    return data.user;
 };
 
 // Get authenticated user
 export const getCurrentUser = async () => {
-    const accessToken = localStorage.getItem("accessToken");
+    const {
+        data: { session },
+        error,
+    } = await supabase.auth.getSession();
 
-    if (!accessToken) {
+    if (error || !session?.user) {
         return null;
     }
 
-    const response = await fetch(
-        `${API_BASE_URL}/auth/me`,
-        {
-            method: "GET",
-            headers: {
-                Authorization: `Bearer ${accessToken}`,
-            },
-        }
-    );
+    return ensureUserProfile(session.user);
+};
 
-    if (!response.ok) {
-        return null;
-    }
-
-    const result = await response.json();
-
-    return result.data.user;
+// Subscribe to auth state changes (useful for Google OAuth redirects & password recovery)
+export const onAuthStateChange = (callback) => {
+    return supabase.auth.onAuthStateChange(callback);
 };
 
 // Update authenticated user profile
 export const updateProfile = async (profileData) => {
-    const accessToken = localStorage.getItem("accessToken");
+    const {
+        data: { user: authUser },
+        error: authError,
+    } = await supabase.auth.getUser();
 
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
+    if (authError || !authUser) {
+        throw new Error("Not authenticated.");
+    }
+
+    const updates = {};
+    if (profileData.full_name !== undefined) {
+        updates.full_name = String(profileData.full_name).trim();
+    }
+    if (profileData.preferred_language !== undefined) {
+        updates.preferred_language = profileData.preferred_language;
+    }
+    if (profileData.username !== undefined) {
+        updates.username = String(profileData.username).trim().toLowerCase();
+    }
+    updates.updated_at = new Date().toISOString();
+
+    const { data, error } = await supabase
+        .from("users")
+        .update(updates)
+        .eq("user_id", authUser.id)
+        .select("*")
+        .single();
+
+    if (error) {
+        throw new Error(error.message || "Failed to update profile.");
+    }
+
+    await supabase.auth.updateUser({
+        data: {
+            full_name: data.full_name,
+            preferred_language: data.preferred_language,
         },
-        body: JSON.stringify(profileData),
     });
 
-    const result = await response.json();
-
-    if (!response.ok) {
-        const error = new Error(
-            result.message || "Failed to update profile."
-        );
-
-        error.status = response.status;
-        error.details = result.details || null;
-
-        throw error;
-    }
-
-    return result.data.user;
+    return data;
 };
 
-// Request password reset
+// Request password reset email
 export const requestPasswordReset = async (email) => {
-    const response = await fetch(
-        `${API_BASE_URL}/auth/forgot-password`,
+    const { error } = await supabase.auth.resetPasswordForEmail(
+        String(email || "").trim().toLowerCase(),
         {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ email }),
+            redirectTo: `${window.location.origin}?mode=reset-password`,
         }
     );
 
-    const result = await response.json();
-
-    if (!response.ok) {
+    if (error) {
         throw new Error(
-            result.message || "Unable to request password reset."
+            error.message || "Failed to send password reset email."
         );
     }
 
-    return result;
+    return {
+        success: true,
+        message:
+            "If the email address is registered, a password reset link will be sent.",
+    };
 };
 
-// Reset password
-export const resetPassword = async (token, password) => {
-    const response = await fetch(
-        `${API_BASE_URL}/auth/reset-password`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                token,
-                password,
-            }),
-        }
-    );
+// Reset password (during Supabase PASSWORD_RECOVERY session)
+export const resetPassword = async (_token, newPassword) => {
+    const { data, error } = await supabase.auth.updateUser({
+        password: newPassword,
+    });
 
-    const result = await response.json();
-
-    if (!response.ok) {
-        const error = new Error(
-            result.message || "Password reset failed."
-        );
-
-        error.status = response.status;
-        error.details = result.details || null;
-
-        throw error;
+    if (error) {
+        throw new Error(error.message || "Failed to reset password.");
     }
 
-    return result;
+    return data;
 };
 
 // Logout
 export const logout = async () => {
-    const refreshToken = localStorage.getItem("refreshToken");
-
-    try {
-        if (refreshToken) {
-            await fetch(
-                `${API_BASE_URL}/auth/logout`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        refreshToken,
-                    }),
-                }
-            );
-        }
-    } finally {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+        throw new Error(error.message || "Logout failed.");
     }
 };
