@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
 import Header from "../components/layout/Header";
+import CustomDatePicker from "../components/common/CustomDatePicker";
 import {
     getBudgetOverview,
     getCategories,
@@ -98,7 +99,10 @@ function WhatIfSimulator({
 
     // Get current budget information
     const budget = budgetData?.budget;
-    const categoryBudgets = budgetData?.categoryBudgets || [];
+    const categoryBudgets = useMemo(
+        () => budgetData?.categoryBudgets || [],
+        [budgetData]
+    );
 
     // Only active expense categories
     const expenseCategories = useMemo(() => {
@@ -303,11 +307,12 @@ function WhatIfSimulator({
                                 {t("whatIfSimulator.selectMonth")}
                             </label>
 
-                            <input
+                            <CustomDatePicker
                                 id="simulator-month"
-                                type="month"
+                                mode="month"
                                 value={selectedMonth}
                                 onChange={(event) => {
+                                    if (!event.target.value) return;
                                     setSelectedMonth(event.target.value);
                                     handleResetSimulation();
                                 }}

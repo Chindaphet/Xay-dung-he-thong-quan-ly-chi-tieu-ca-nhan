@@ -185,13 +185,13 @@
 
 .payment-method-toggle-button.deactivate {
     color: #dc2626;
-    background: #fef2f2;
+    background: var(--tint-danger);
     border: 1px solid #fecaca;
 }
 
 .payment-method-toggle-button.activate {
     color: #15803d;
-    background: #f0fdf4;
+    background: var(--tint-success);
     border: 1px solid #bbf7d0;
 }
 /* ========================================
@@ -231,7 +231,7 @@
 }
 
 .page-content:has(.payment-method-grid) .category-form button[type="button"]:hover:not(:disabled) {
-    background: #f5f3ff;
+    background: var(--tint-primary);
     border-color: #c4b5fd;
     color: #7652D5;
 }

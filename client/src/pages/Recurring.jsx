@@ -7,6 +7,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import "../styles/recurring.css";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
+import CustomDatePicker from "../components/common/CustomDatePicker";
 import useLanguage from "../hooks/useLanguage";
 
 import {
@@ -449,7 +451,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                 {t("recurring.transactionType")}
                                             </label>
 
-                                            <select
+                                            <CustomSelect
                                                 id="recurring-type"
                                                 value={formData.type}
                                                 onChange={(event) => {
@@ -469,7 +471,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                 <option value="income">
                                                     {t("recurring.income")}
                                                 </option>
-                                            </select>
+                                            </CustomSelect>
                                         </div>
 
                                         {/* Category */}
@@ -478,7 +480,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                 {t("recurring.category")}
                                             </label>
 
-                                            <select
+                                            <CustomSelect
                                                 id="recurring-category"
                                                 value={formData.categoryId}
                                                 onChange={(event) =>
@@ -507,7 +509,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                             {category.name}
                                                         </option>
                                                     ))}
-                                            </select>
+                                            </CustomSelect>
                                         </div>
 
                                         {/* Payment Method */}
@@ -516,7 +518,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                 {t("recurring.paymentMethod")}
                                             </label>
 
-                                            <select
+                                            <CustomSelect
                                                 id="recurring-payment-method"
                                                 value={formData.paymentMethodId}
                                                 onChange={(event) =>
@@ -540,7 +542,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                             {method.name}
                                                         </option>
                                                     ))}
-                                            </select>
+                                            </CustomSelect>
                                         </div>
 
                                         {/* Amount */}
@@ -572,7 +574,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                 {t("recurring.frequency")}
                                             </label>
 
-                                            <select
+                                            <CustomSelect
                                                 id="recurring-frequency"
                                                 value={formData.frequency}
                                                 onChange={(event) =>
@@ -595,7 +597,7 @@ const filteredRecurring = recurringTransactions.filter(
                                                 <option value="yearly">
                                                     {t("recurring.yearly")}
                                                 </option>
-                                            </select>
+                                            </CustomSelect>
                                         </div>
 
                                         {/* Start Date */}
@@ -604,17 +606,16 @@ const filteredRecurring = recurringTransactions.filter(
                                                 {t("recurring.startDate")}
                                             </label>
 
-                                            <input
+                                            <CustomDatePicker
                                                 id="recurring-start-date"
-                                                type="date"
                                                 value={formData.startDate}
+                                                required
                                                 onChange={(event) =>
                                                     handleFormChange(
                                                         "startDate",
                                                         event.target.value
                                                     )
                                                 }
-                                                required
                                             />
                                         </div>
 
@@ -624,9 +625,8 @@ const filteredRecurring = recurringTransactions.filter(
                                                 {t("recurring.endDate")}
                                             </label>
 
-                                            <input
+                                            <CustomDatePicker
                                                 id="recurring-end-date"
-                                                type="date"
                                                 min={formData.startDate}
                                                 value={formData.endDate}
                                                 onChange={(event) =>
@@ -709,7 +709,7 @@ const filteredRecurring = recurringTransactions.filter(
     </div>
 
     <div className="recurring-filters">
-        <select
+        <CustomSelect
             value={selectedType}
             onChange={(event) => setSelectedType(event.target.value)}
         >
@@ -722,9 +722,9 @@ const filteredRecurring = recurringTransactions.filter(
             <option value="expense">
                 {t("recurring.expense")}
             </option>
-        </select>
+        </CustomSelect>
 
-        <select
+        <CustomSelect
             value={selectedStatus}
             onChange={(event) => setSelectedStatus(event.target.value)}
         >
@@ -737,9 +737,9 @@ const filteredRecurring = recurringTransactions.filter(
             <option value="inactive">
                 {t("recurring.inactive")}
             </option>
-        </select>
+        </CustomSelect>
 
-        <select
+        <CustomSelect
             value={selectedFrequency}
             onChange={(event) => setSelectedFrequency(event.target.value)}
         >
@@ -750,7 +750,7 @@ const filteredRecurring = recurringTransactions.filter(
             <option value="weekly">{t("recurring.weekly")}</option>
             <option value="monthly">{t("recurring.monthly")}</option>
             <option value="yearly">{t("recurring.yearly")}</option>
-        </select>
+        </CustomSelect>
     </div>
 </div>
 

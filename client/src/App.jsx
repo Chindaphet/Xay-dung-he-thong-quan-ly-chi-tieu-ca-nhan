@@ -1,6 +1,6 @@
 
 import useLanguage from "./hooks/useLanguage";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
     login,
     loginWithGoogle,
@@ -12,19 +12,20 @@ import {
     resetPassword,
 } from "./services/auth";
 
-import Dashboard from "./pages/Dashboard";
 import { useTheme } from "./contexts/ThemeContext";
-import Budget from "./pages/Budget";
-import Transactions from "./pages/Transactions";
-import Categories from "./pages/Categories";
-import PaymentMethods from "./pages/PaymentMethods";
-import MyProfile from "./pages/MyProfile";
-import Settings from "./pages/Settings";
-import Recurring from "./pages/Recurring";
-import SmartAnalysis from "./pages/SmartAnalysis";
-import WhatIfSimulator from "./pages/WhatIfSimulator";
 import Sidebar from "./components/layout/Sidebar";
 import "./App.css";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Budget = lazy(() => import("./pages/Budget"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const Categories = lazy(() => import("./pages/Categories"));
+const PaymentMethods = lazy(() => import("./pages/PaymentMethods"));
+const MyProfile = lazy(() => import("./pages/MyProfile"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Recurring = lazy(() => import("./pages/Recurring"));
+const SmartAnalysis = lazy(() => import("./pages/SmartAnalysis"));
+const WhatIfSimulator = lazy(() => import("./pages/WhatIfSimulator"));
 
 // Password visibility button
 function PasswordToggle({ visible, onClick }) {
@@ -433,9 +434,12 @@ function App() {
         setIsSidebarOpen(false);
     };
     // Handle successful password change
-    const handlePasswordChanged = () => {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
+    const handlePasswordChanged = async () => {
+        try {
+            await logout();
+        } catch {
+            // ignore signout error
+        }
 
         setUser(null);
         setIdentifier("");
@@ -529,7 +533,15 @@ function App() {
                     onClose={handleCloseSidebar}
                 />
 
-                {currentPage}
+                <Suspense
+                    fallback={
+                        <main className="app-loading">
+                            <p>Loading...</p>
+                        </main>
+                    }
+                >
+                    {currentPage}
+                </Suspense>
             </>
         );
     }

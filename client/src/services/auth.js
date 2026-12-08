@@ -89,15 +89,38 @@ const ensureUserProfile = async (authUser) => {
     };
 };
 
-// Login with email and password via Supabase Auth
+let recurringProcessedForUser = null;
+
+const triggerDueRecurring = (userId) => {
+    if (!userId || recurringProcessedForUser === userId) return;
+    recurringProcessedForUser = userId;
+    Promise.resolve(
+        supabase.rpc("process_due_recurring_transactions")
+    ).catch(() => {});
+};
+
+// Login with username or email and password via Supabase Auth
 export const login = async (identifier, password) => {
     const trimmed = String(identifier || "").trim().toLowerCase();
+    if (!trimmed) {
+        throw new Error("Username or email is required.");
+    }
+
+    let emailToUse = trimmed;
     if (!trimmed.includes("@")) {
-        throw new Error("Please sign in with your email address.");
+        const { data: resolvedEmail, error: rpcError } = await supabase.rpc(
+            "get_email_by_username",
+            { p_username: trimmed }
+        );
+
+        if (rpcError || !resolvedEmail) {
+            throw new Error("Invalid username or password.");
+        }
+        emailToUse = resolvedEmail;
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({
-        email: trimmed,
+        email: emailToUse,
         password,
     });
 
@@ -105,6 +128,7 @@ export const login = async (identifier, password) => {
         throw new Error(error.message || "Login failed.");
     }
 
+    triggerDueRecurring(data.user?.id);
     return ensureUserProfile(data.user);
 };
 
@@ -160,6 +184,7 @@ export const getCurrentUser = async () => {
         return null;
     }
 
+    triggerDueRecurring(session.user.id);
     return ensureUserProfile(session.user);
 };
 
@@ -249,6 +274,7 @@ export const resetPassword = async (_token, newPassword) => {
 
 // Logout
 export const logout = async () => {
+    recurringProcessedForUser = null;
     const { error } = await supabase.auth.signOut();
     if (error) {
         throw new Error(error.message || "Logout failed.");
