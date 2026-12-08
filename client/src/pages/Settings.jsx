@@ -72,7 +72,7 @@ function Settings({
 
                 setFormData(loadedSettings);
                 setTheme(loadedSettings.theme);
-            } catch (err) {
+            } catch {
                 setError(t("settings.loadFailed"));
             } finally {
                 setLoading(false);
@@ -144,6 +144,8 @@ function Settings({
         }));
     };
 
+    const isOAuthOnlyUser = user?.has_password === false;
+
     const handleChangePassword = async (event) => {
         event.preventDefault();
 
@@ -151,7 +153,7 @@ function Settings({
         setPasswordSuccess("");
 
         if (
-            !passwordData.currentPassword ||
+            (!isOAuthOnlyUser && !passwordData.currentPassword) ||
             !passwordData.newPassword ||
             !passwordData.confirmPassword
         ) {
@@ -174,7 +176,10 @@ function Settings({
             return;
         }
 
-        if (passwordData.currentPassword === passwordData.newPassword) {
+        if (
+            !isOAuthOnlyUser &&
+            passwordData.currentPassword === passwordData.newPassword
+        ) {
             setPasswordError(t("settings.passwordMustBeDifferent"));
             return;
         }
@@ -395,8 +400,19 @@ function Settings({
                         </section>
                         <section className="settings-section">
                             <div className="settings-section-header">
-                                <h2>{t("settings.changePassword")}</h2>
-                                <p>{t("settings.changePasswordDescription")}</p>
+                                <h2>
+                                    {isOAuthOnlyUser
+                                        ? t("settings.setPassword", "Set Password")
+                                        : t("settings.changePassword")}
+                                </h2>
+                                <p>
+                                    {isOAuthOnlyUser
+                                        ? t(
+                                              "settings.setPasswordGoogleDescription",
+                                              "You signed in with Google. Set a password if you also want to sign in with your email."
+                                          )
+                                        : t("settings.changePasswordDescription")}
+                                </p>
                             </div>
 
                             {!showPasswordForm ? (
@@ -409,15 +425,18 @@ function Settings({
                                         setPasswordSuccess("");
                                     }}
                                 >
-                                    {t("settings.changePasswordButton")}
+                                    {isOAuthOnlyUser
+                                        ? t("settings.setPasswordButton", "Set Password")
+                                        : t("settings.changePasswordButton")}
                                 </button>
                             ) : (
                                 <form onSubmit={handleChangePassword}>
-                                    {renderPasswordField(
-                                        "currentPassword",
-                                        t("settings.currentPassword"),
-                                        t("settings.currentPasswordPlaceholder")
-                                    )}
+                                    {!isOAuthOnlyUser &&
+                                        renderPasswordField(
+                                            "currentPassword",
+                                            t("settings.currentPassword"),
+                                            t("settings.currentPasswordPlaceholder")
+                                        )}
 
                                     {renderPasswordField(
                                         "newPassword",
@@ -451,7 +470,9 @@ function Settings({
                                         >
                                             {changingPassword
                                                 ? t("settings.changingPassword")
-                                                : t("settings.changePasswordButton")}
+                                                : isOAuthOnlyUser
+                                                    ? t("settings.setPasswordButton", "Set Password")
+                                                    : t("settings.changePasswordButton")}
                                         </button>
 
                                         <button
