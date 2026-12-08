@@ -72,7 +72,7 @@
     gap: 12px;
     min-width: 0;
     padding: 16px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -98,7 +98,7 @@
     width: 42px;
     height: 42px;
     flex-shrink: 0;
-    background: #f5f3ff;
+    background: var(--tint-primary);
     border-radius: 12px;
     font-size: 21px;
 }
@@ -163,14 +163,14 @@
     height: 34px;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--surface);
     cursor: pointer;
     font-size: 15px;
     transition: all 0.2s ease;
 }
 
 .icon-button.edit-button:hover {
-    background: #f3e8ff;
+    background: var(--tint-primary);
     border-color: #c084fc;
     transform: translateY(-1px);
 }
@@ -187,17 +187,17 @@
 
 .category-toggle-button.deactivate {
     color: #dc2626;
-    background: #fef2f2;
+    background: var(--tint-danger);
     border-color: #fecaca;
 }
 
 .category-toggle-button.deactivate:hover {
-    background: #fee2e2;
+    background: var(--tint-danger);
 }
 
 .category-toggle-button.activate {
     color: #15803d;
-    background: #f0fdf4;
+    background: var(--tint-success);
     border-color: #bbf7d0;
 }
 
@@ -225,7 +225,7 @@
     width: 100%;
     aspect-ratio: 1;
     padding: 4px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 19px;
@@ -234,13 +234,13 @@
 }
 
 .category-icon-option:hover {
-    background: #f5f3ff;
+    background: var(--tint-primary);
     border-color: #a78bfa;
     transform: translateY(-2px);
 }
 
 .category-icon-option.selected {
-    background: #ede9fe;
+    background: var(--tint-primary);
     border: 2px solid #8b5cf6;
     box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
 }
@@ -281,7 +281,7 @@
     gap: 6px;
     margin: 14px 0 28px;
     padding: 12px 14px;
-    background: #f5f3ff;
+    background: var(--tint-primary);
     border: 1px solid #ddd6fe;
     border-radius: 8px;
     color: #6d28d9;
@@ -351,7 +351,7 @@
 
 .category-cancel-button {
     color: var(--text-secondary);
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
 }
 
@@ -432,7 +432,7 @@
     align-items: center;
     gap: 16px;
     padding: 22px;
-    background: #FFFFFF;
+    background: var(--surface);
     border: 1px solid #EEEAF8;
     border-radius: 16px;
     box-shadow: 0 4px 14px rgba(42, 25, 85, 0.05);
@@ -456,15 +456,15 @@
 }
 
 .category-summary-icon.total {
-    background: #F0EBFF;
+    background: var(--tint-primary);
 }
 
 .category-summary-icon.income {
-    background: #E8F8F0;
+    background: var(--tint-success);
 }
 
 .category-summary-icon.expense {
-    background: #FFF0EC;
+    background: var(--tint-danger);
 }
 
 .category-summary-info {
@@ -521,7 +521,7 @@
     width: 100%;
     margin-bottom: 28px;
     padding: 26px;
-    background: #FFFFFF;
+    background: var(--surface);
     border: 1px solid #E9E3F5;
     border-radius: 18px;
     box-shadow: 0 5px 20px rgba(42, 25, 85, 0.06);
@@ -556,7 +556,7 @@
     min-height: 44px;
     padding: 10px 13px;
     color: #30264A;
-    background: #FFFFFF;
+    background: var(--surface);
     border: 1px solid #DDD6E8;
     border-radius: 9px;
     font-family: inherit;
@@ -575,7 +575,7 @@
     width: 58px;
     height: 42px;
     padding: 4px;
-    background: #FFFFFF;
+    background: var(--surface);
     border: 1px solid #DDD6E8;
     border-radius: 9px;
     cursor: pointer;
@@ -621,7 +621,7 @@
     width: 100%;
     margin-bottom: 24px;
     padding: 16px;
-    background: #FFFFFF;
+    background: var(--surface);
     border: 1px solid #E9E3F5;
     border-radius: 14px;
     box-shadow: 0 4px 14px rgba(42, 25, 85, 0.04);
@@ -635,7 +635,7 @@
     min-width: 180px;
     min-height: 42px;
     padding: 0 12px;
-    background: #FAF9FC;
+    background: var(--surface-muted);
     border: 1px solid #DDD6E8;
     border-radius: 9px;
 }
@@ -671,7 +671,7 @@
     min-height: 42px;
     padding: 0 30px 0 12px;
     color: #49415D;
-    background: #FFFFFF;
+    background: var(--surface);
     border: 1px solid #DDD6E8;
     border-radius: 9px;
     font-family: inherit;
@@ -754,7 +754,7 @@
     min-height: 36px;
     padding: 0 12px;
     color: #DC2626;
-    background: #FEF2F2;
+    background: var(--tint-danger);
     border: 1px solid #FECACA;
     border-radius: 8px;
     font-family: inherit;

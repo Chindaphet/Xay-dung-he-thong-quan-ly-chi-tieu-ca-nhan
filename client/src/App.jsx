@@ -1,28 +1,32 @@
 
 import useLanguage from "./hooks/useLanguage";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
     login,
+    loginWithGoogle,
     register,
     getCurrentUser,
+    onAuthStateChange,
     logout,
     requestPasswordReset,
     resetPassword,
 } from "./services/auth";
 
-import Dashboard from "./pages/Dashboard";
 import { useTheme } from "./contexts/ThemeContext";
-import Budget from "./pages/Budget";
-import Transactions from "./pages/Transactions";
-import Categories from "./pages/Categories";
-import PaymentMethods from "./pages/PaymentMethods";
-import MyProfile from "./pages/MyProfile";
-import Settings from "./pages/Settings";
-import Recurring from "./pages/Recurring";
-import SmartAnalysis from "./pages/SmartAnalysis";
-import WhatIfSimulator from "./pages/WhatIfSimulator";
+import { getSettings } from "./services/api";
 import Sidebar from "./components/layout/Sidebar";
 import "./App.css";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Budget = lazy(() => import("./pages/Budget"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const Categories = lazy(() => import("./pages/Categories"));
+const PaymentMethods = lazy(() => import("./pages/PaymentMethods"));
+const MyProfile = lazy(() => import("./pages/MyProfile"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Recurring = lazy(() => import("./pages/Recurring"));
+const SmartAnalysis = lazy(() => import("./pages/SmartAnalysis"));
+const WhatIfSimulator = lazy(() => import("./pages/WhatIfSimulator"));
 
 // Password visibility button
 function PasswordToggle({ visible, onClick }) {
@@ -169,6 +173,7 @@ function AuthLanguageSwitcher({ language, changeLanguage, t }) {
 
 function App() {
     const { language, changeLanguage, t } = useLanguage();
+    const { setTheme } = useTheme();
     const [user, setUser] = useState(null);
     const [activePage, setActivePage] = useState("dashboard");
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -181,8 +186,6 @@ function App() {
     const [registerEmail, setRegisterEmail] = useState("");
     const [registerPassword, setRegisterPassword] = useState("");
     const [registerConfirmPassword, setRegisterConfirmPassword] = useState("");
-    const [registerLanguage, setRegisterLanguage] = useState(language);
-    const [registerLanguageOpen, setRegisterLanguageOpen] = useState(false);
     const [registerError, setRegisterError] = useState("");
     const [registerSuccess, setRegisterSuccess] = useState("");
 
@@ -212,21 +215,96 @@ function App() {
     const [error, setError] = useState("");
     const [passwordChangedMessage, setPasswordChangedMessage] = useState("");
 
-    // Check authentication when the application starts
+    // Check authentication when the application starts and subscribe to Supabase auth changes
     useEffect(() => {
+        let isMounted = true;
+
         const checkAuthentication = async () => {
             try {
                 const currentUser = await getCurrentUser();
-                setUser(currentUser);
+                if (isMounted) {
+                    setUser(currentUser);
+                }
             } catch {
-                setUser(null);
+                if (isMounted) {
+                    setUser(null);
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
 
         checkAuthentication();
+
+        const {
+            data: { subscription },
+        } = onAuthStateChange(async (event) => {
+            if (!isMounted) return;
+
+            if (event === "PASSWORD_RECOVERY") {
+                setResetToken("supabase-recovery");
+                return;
+            }
+
+            if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+                try {
+                    const currentUser = await getCurrentUser();
+                    if (isMounted) {
+                        setUser(currentUser);
+                        setLoading(false);
+                    }
+                } catch {
+                    if (isMounted) {
+                        setLoading(false);
+                    }
+                }
+            } else if (event === "SIGNED_OUT") {
+                setUser(null);
+            }
+        });
+
+        return () => {
+            isMounted = false;
+            subscription?.unsubscribe();
+        };
     }, []);
+
+    // Sync saved theme from Supabase settings when user is authenticated
+    useEffect(() => {
+        if (!user) return undefined;
+        let cancelled = false;
+
+        getSettings()
+            .then((result) => {
+                if (cancelled) return;
+                const savedTheme = result?.data?.settings?.theme;
+                if (savedTheme === "dark" || savedTheme === "light") {
+                    setTheme(savedTheme);
+                }
+            })
+            .catch(() => {});
+
+        return () => {
+            cancelled = true;
+        };
+    }, [user, setTheme]);
+
+    // Handle Google OAuth login
+    const handleGoogleLogin = async () => {
+        setError("");
+        setRegisterError("");
+        setSubmitting(true);
+        try {
+            await loginWithGoogle();
+        } catch (err) {
+            const msg = err.message || "Google sign-in failed.";
+            setError(msg);
+            setRegisterError(msg);
+            setSubmitting(false);
+        }
+    };
 
     // Handle login
     const handleLogin = async (event) => {
@@ -273,7 +351,7 @@ function App() {
                 full_name: registerFullName.trim(),
                 email: registerEmail.trim(),
                 password: registerPassword,
-                preferred_language: registerLanguage,
+                preferred_language: language,
             });
 
             setRegisterSuccess(
@@ -378,9 +456,12 @@ function App() {
         setIsSidebarOpen(false);
     };
     // Handle successful password change
-    const handlePasswordChanged = () => {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
+    const handlePasswordChanged = async () => {
+        try {
+            await logout();
+        } catch {
+            // ignore signout error
+        }
 
         setUser(null);
         setIdentifier("");
@@ -474,7 +555,15 @@ function App() {
                     onClose={handleCloseSidebar}
                 />
 
-                {currentPage}
+                <Suspense
+                    fallback={
+                        <main className="app-loading">
+                            <p>Loading...</p>
+                        </main>
+                    }
+                >
+                    {currentPage}
+                </Suspense>
             </>
         );
     }
@@ -862,6 +951,25 @@ function App() {
                         </button>
                     </form>
 
+                    <div className="auth-divider">
+                        <span>{t("auth.or", "or")}</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="google-auth-button"
+                        onClick={handleGoogleLogin}
+                        disabled={submitting}
+                    >
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.21 24 12 24Z" />
+                            <path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.34s.14-1.6.39-2.34V6.21H1.01A11.98 11.98 0 0 0 0 11.69c0 1.94.46 3.77 1.01 5.48l4.01-3.14Z" />
+                            <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z" />
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+
                     <button
                         type="button"
                         className="forgot-back-button"
@@ -980,6 +1088,25 @@ function App() {
                                 : t("auth.signIn")}
                         </button>
                 </form>
+
+                <div className="auth-divider">
+                    <span>{t("auth.or", "or")}</span>
+                </div>
+
+                <button
+                    type="button"
+                    className="google-auth-button"
+                    onClick={handleGoogleLogin}
+                    disabled={submitting}
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                        <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.21 24 12 24Z" />
+                        <path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.34s.14-1.6.39-2.34V6.21H1.01A11.98 11.98 0 0 0 0 11.69c0 1.94.46 3.77 1.01 5.48l4.01-3.14Z" />
+                        <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                </button>
                                 <button
                     type="button"
                    className="forgot-back-button"

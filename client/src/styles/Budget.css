@@ -49,7 +49,7 @@
     gap: 12px;
     min-width: 220px;
     padding: 6px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
 }
@@ -105,7 +105,7 @@
     gap: 16px;
     min-width: 0;
     padding: 24px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -171,7 +171,7 @@
     padding: 13px 15px;
     border: 1px solid var(--border);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--surface);
     color: var(--text-primary);
     font-size: 15px;
     outline: none;
@@ -212,7 +212,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -238,11 +238,11 @@
     opacity: 0.9;
 }
 .budget-edit-actions button:last-child {
-    background: #f1f5f9;
+    background: var(--surface-muted);
     color: var(--text-primary);
 }
 .budget-edit-actions button:last-child:hover {
-    background: #e2e8f0;
+    background: var(--border);
 }
 .budget-edit-actions button:disabled {
     opacity: 0.6;
@@ -286,7 +286,7 @@
 ======================================== */
 .budget-progress-card {
     padding: 24px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -365,7 +365,7 @@
 }
 .budget-category-section {
     padding: 24px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -389,7 +389,7 @@
     gap: 20px;
     padding: 20px;
 
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
 
@@ -482,7 +482,7 @@
     height: 8px;
     margin-top: 10px;
     overflow: hidden;
-    background: #e5e7eb;
+    background: var(--border);
     border-radius: 999px;
 }
 
@@ -514,7 +514,7 @@
     margin-top: 16px;
     padding: 12px 14px;
     color: #b45309;
-    background: #fffbeb;
+    background: var(--tint-warning);
     border: 1px solid #fde68a;
     border-radius: 8px;
     font-size: 12px;
@@ -523,7 +523,7 @@
 .budget-category-warning {
     margin: 8px 0 0;
     padding: 8px 12px;
-    background-color: #fef2f2;
+    background-color: var(--tint-danger);
     border: 1px solid #fecaca;
     border-radius: 8px;
     color: #dc2626;
@@ -544,7 +544,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -582,7 +582,7 @@
     padding: 13px 15px;
     border: 1px solid var(--border);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--surface);
     color: var(--text-primary);
     font-size: 15px;
     outline: none;
@@ -612,7 +612,7 @@
     gap: 10px;
     margin-top: 14px;
     padding: 14px;
-    background: #f8fafc;
+    background: var(--surface-muted);
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -625,7 +625,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     outline: none;
-    background: #ffffff;
+    background: var(--surface);
     color: var(--text-primary);
     font-size: 13px;
     transition: all 0.2s ease;
@@ -655,7 +655,7 @@
 
 .budget-category-edit-form button[type="button"] {
     border-color: #e5e7eb;
-    background: #e5e7eb;
+    background: var(--border);
     color: #374151;
 }
 
@@ -685,7 +685,7 @@
     padding: 8px 14px;
     border: 1px solid var(--primary);
     border-radius: 8px;
-    background: #eff6ff;
+    background: var(--tint-info);
     color: var(--primary);
     font-size: 12px;
     font-weight: 600;
@@ -707,7 +707,7 @@
     padding: 8px 14px;
     border: 1px solid #fecaca;
     border-radius: 8px;
-    background: #fef2f2;
+    background: var(--tint-danger);
     color: #dc2626;
     font-size: 12px;
     font-weight: 600;
@@ -738,7 +738,7 @@
     padding: 36px 20px;
     color: var(--text-secondary);
     text-align: center;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     font-size: 13px;
@@ -906,7 +906,7 @@
     z-index: 100;
     width: 260px;
     padding: 14px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -954,7 +954,7 @@
     padding: 10px 4px;
     border: 1px solid var(--border);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--surface);
     color: var(--text-primary);
     font-size: 13px;
     cursor: pointer;

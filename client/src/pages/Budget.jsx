@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
 import {
     getBudgetOverview,
     createBudget,
@@ -65,7 +66,6 @@ function Budget({
     const [editBudgetError, setEditBudgetError] = useState("");
     // Category Budget states
     const [categories, setCategories] = useState([]);
-    const [loadingCategories, setLoadingCategories] = useState(false);
     const categoryAddFormRef = useRef(null);
     const [isAddingCategoryBudget, setIsAddingCategoryBudget] = useState(false);
     const [selectedCategoryId, setSelectedCategoryId] = useState("");
@@ -144,7 +144,6 @@ function Budget({
         let cancelled = false;
         const loadCategories = async () => {
             try {
-                setLoadingCategories(true);
                 const response = await getCategories();
                 if (!cancelled) {
                     const expenseCategories = (response.data || []).filter(
@@ -160,7 +159,7 @@ function Budget({
                 }
             } finally {
                 if (!cancelled) {
-                    setLoadingCategories(false);
+                    // categories loaded
                 }
             }
         };
@@ -639,7 +638,7 @@ function Budget({
                                             {t("budget.selectCategory")}
                                         </label>
 
-                                        <select
+                                        <CustomSelect
                                             id="category-budget-category"
                                             value={selectedCategoryId}
                                             onChange={(event) => {
@@ -660,7 +659,7 @@ function Budget({
                                                     {category.name}
                                                 </option>
                                             ))}
-                                        </select>
+                                        </CustomSelect>
                                     </div>
 
                                     <div className="budget-form-group">

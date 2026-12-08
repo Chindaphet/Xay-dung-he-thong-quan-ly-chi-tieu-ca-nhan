@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
 import "../styles/dashboard.css";
 import Header from "../components/layout/Header";
+import CustomDatePicker from "../components/common/CustomDatePicker";
 
 import SummaryCards from "../components/dashboard/SummaryCards";
 import IncomeExpenseChart from "../components/dashboard/IncomeExpenseChart";
@@ -128,11 +129,11 @@ function Dashboard({
                                     {t("dashboard.from")}
                                 </label>
 
-                                <input
+                                <CustomDatePicker
                                     id="start-date"
-                                    type="date"
                                     value={startDate}
                                     max={endDate}
+                                    required
                                     onChange={handleStartDateChange}
                                 />
                             </div>
@@ -142,12 +143,12 @@ function Dashboard({
                                     {t("dashboard.to")}
                                 </label>
 
-                                <input
+                                <CustomDatePicker
                                     id="end-date"
-                                    type="date"
                                     value={endDate}
                                     min={startDate}
                                     max={getLocalDate()}
+                                    required
                                     onChange={handleEndDateChange}
                                 />
                             </div>

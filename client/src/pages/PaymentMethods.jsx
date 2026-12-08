@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from "react";
 import "../styles/payment-methods.css";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
 import useLanguage from "../hooks/useLanguage";
 
 import {
@@ -267,7 +268,7 @@ function PaymentMethods({
                                 </label>
 
                                 
-<select
+<CustomSelect
     id="payment-type"
     name="type"
     value={formData.type}
@@ -297,7 +298,7 @@ function PaymentMethods({
     <option value="other">
         {t("paymentMethods.other")}
     </option>
-</select>
+</CustomSelect>
                             </div>
 <div className="payment-method-form-actions">
     <button
@@ -334,7 +335,7 @@ function PaymentMethods({
                     />
                 </div>
 
-    <select
+    <CustomSelect
         value={filterType}
         onChange={(event) => setFilterType(event.target.value)}
     >
@@ -345,16 +346,16 @@ function PaymentMethods({
         <option value="debit_card">{t("paymentMethods.debitCard")}</option>
         <option value="e_wallet">{t("paymentMethods.eWallet")}</option>
         <option value="other">{t("paymentMethods.other")}</option>
-    </select>
+    </CustomSelect>
 
-    <select
+    <CustomSelect
         value={filterStatus}
         onChange={(event) => setFilterStatus(event.target.value)}
     >
         <option value="all">{t("paymentMethods.allStatuses")}</option>
         <option value="active">{t("paymentMethods.active")}</option>
         <option value="inactive">{t("paymentMethods.inactive")}</option>
-    </select>
+    </CustomSelect>
 </div>
                     <div className="categories-list">
                         {loading ? (

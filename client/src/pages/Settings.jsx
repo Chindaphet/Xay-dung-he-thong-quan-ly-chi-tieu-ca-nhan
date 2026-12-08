@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
 import supportedLanguages from "../locales/languages";
 import { useTheme } from "../contexts/ThemeContext";
 import {
@@ -72,7 +73,7 @@ function Settings({
 
                 setFormData(loadedSettings);
                 setTheme(loadedSettings.theme);
-            } catch (err) {
+            } catch {
                 setError(t("settings.loadFailed"));
             } finally {
                 setLoading(false);
@@ -144,6 +145,8 @@ function Settings({
         }));
     };
 
+    const isOAuthOnlyUser = user?.has_password === false;
+
     const handleChangePassword = async (event) => {
         event.preventDefault();
 
@@ -151,7 +154,7 @@ function Settings({
         setPasswordSuccess("");
 
         if (
-            !passwordData.currentPassword ||
+            (!isOAuthOnlyUser && !passwordData.currentPassword) ||
             !passwordData.newPassword ||
             !passwordData.confirmPassword
         ) {
@@ -174,7 +177,10 @@ function Settings({
             return;
         }
 
-        if (passwordData.currentPassword === passwordData.newPassword) {
+        if (
+            !isOAuthOnlyUser &&
+            passwordData.currentPassword === passwordData.newPassword
+        ) {
             setPasswordError(t("settings.passwordMustBeDifferent"));
             return;
         }
@@ -302,7 +308,7 @@ function Settings({
                                     {t("settings.theme")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="theme"
                                     name="theme"
                                     value={theme}
@@ -314,7 +320,7 @@ function Settings({
                                     <option value="dark">
                                         {t("settings.dark")}
                                     </option>
-                                </select>
+                                </CustomSelect>
                             </div>
                         </section>
 
@@ -331,7 +337,7 @@ function Settings({
                                     {t("settings.currency")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="currency"
                                     name="currency"
                                     value={formData.currency}
@@ -340,7 +346,7 @@ function Settings({
                                     <option value="VND">VND</option>
                                     <option value="USD">USD</option>
                                     <option value="THB">THB</option>
-                                </select>
+                                </CustomSelect>
                             </div>
 
                             <div className="settings-field">
@@ -348,7 +354,7 @@ function Settings({
                                     {t("settings.numberFormat")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="numberFormat"
                                     name="numberFormat"
                                     value={formData.numberFormat}
@@ -360,7 +366,7 @@ function Settings({
                                     <option value="en-US">
                                         {t("settings.usFormat")}
                                     </option>
-                                </select>
+                                </CustomSelect>
                             </div>
                         </section>
 
@@ -377,7 +383,7 @@ function Settings({
                                     {t("settings.displayLanguage")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="language"
                                     value={language}
                                     onChange={handleLanguageChange}
@@ -390,13 +396,24 @@ function Settings({
                                             {item.nativeName}
                                         </option>
                                     ))}
-                                </select>
+                                </CustomSelect>
                             </div>
                         </section>
                         <section className="settings-section">
                             <div className="settings-section-header">
-                                <h2>{t("settings.changePassword")}</h2>
-                                <p>{t("settings.changePasswordDescription")}</p>
+                                <h2>
+                                    {isOAuthOnlyUser
+                                        ? t("settings.setPassword", "Set Password")
+                                        : t("settings.changePassword")}
+                                </h2>
+                                <p>
+                                    {isOAuthOnlyUser
+                                        ? t(
+                                              "settings.setPasswordGoogleDescription",
+                                              "You signed in with Google. Set a password if you also want to sign in with your email."
+                                          )
+                                        : t("settings.changePasswordDescription")}
+                                </p>
                             </div>
 
                             {!showPasswordForm ? (
@@ -409,15 +426,18 @@ function Settings({
                                         setPasswordSuccess("");
                                     }}
                                 >
-                                    {t("settings.changePasswordButton")}
+                                    {isOAuthOnlyUser
+                                        ? t("settings.setPasswordButton", "Set Password")
+                                        : t("settings.changePasswordButton")}
                                 </button>
                             ) : (
                                 <form onSubmit={handleChangePassword}>
-                                    {renderPasswordField(
-                                        "currentPassword",
-                                        t("settings.currentPassword"),
-                                        t("settings.currentPasswordPlaceholder")
-                                    )}
+                                    {!isOAuthOnlyUser &&
+                                        renderPasswordField(
+                                            "currentPassword",
+                                            t("settings.currentPassword"),
+                                            t("settings.currentPasswordPlaceholder")
+                                        )}
 
                                     {renderPasswordField(
                                         "newPassword",
@@ -451,7 +471,9 @@ function Settings({
                                         >
                                             {changingPassword
                                                 ? t("settings.changingPassword")
-                                                : t("settings.changePasswordButton")}
+                                                : isOAuthOnlyUser
+                                                    ? t("settings.setPasswordButton", "Set Password")
+                                                    : t("settings.changePasswordButton")}
                                         </button>
 
                                         <button
