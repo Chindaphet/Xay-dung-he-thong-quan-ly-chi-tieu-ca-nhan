@@ -1199,10 +1199,10 @@ export const getSettings = async () => {
             .single();
         if (createErr)
             throwSupabaseError(createErr, "Failed to initialize settings.");
-        return { success: true, data: created };
+        return { success: true, data: { settings: created } };
     }
 
-    return { success: true, data };
+    return { success: true, data: { settings: data } };
 };
 
 export const updateSettings = async (settingsData) => {
@@ -1214,8 +1214,8 @@ export const updateSettings = async (settingsData) => {
     if (settingsData.theme !== undefined) updates.theme = settingsData.theme;
     if (settingsData.currency !== undefined)
         updates.currency = settingsData.currency;
-    if (settingsData.number_format !== undefined)
-        updates.number_format = settingsData.number_format;
+    const numFmt = settingsData.number_format ?? settingsData.numberFormat;
+    if (numFmt !== undefined) updates.number_format = numFmt;
 
     const { data, error } = await supabase
         .from("user_settings")
@@ -1224,7 +1224,7 @@ export const updateSettings = async (settingsData) => {
         .single();
 
     if (error) throwSupabaseError(error, "Failed to update settings.");
-    return { success: true, data };
+    return { success: true, data: { settings: data } };
 };
 
 export const changePassword = async (passwordData) => {

@@ -14,7 +14,15 @@ const ensureUserProfile = async (authUser) => {
     }
 
     if (existing) {
-        return existing;
+        const providers = authUser.app_metadata?.providers || [];
+        const hasEmailProvider =
+            providers.includes("email") ||
+            authUser.app_metadata?.provider === "email";
+        return {
+            ...existing,
+            auth_provider: authUser.app_metadata?.provider || "email",
+            has_password: hasEmailProvider,
+        };
     }
 
     const email = authUser.email || "";
@@ -69,7 +77,16 @@ const ensureUserProfile = async (authUser) => {
         .from("user_settings")
         .upsert({ user_id: authUser.id }, { onConflict: "user_id" });
 
-    return created;
+    const providers = authUser.app_metadata?.providers || [];
+    const hasEmailProvider =
+        providers.includes("email") ||
+        authUser.app_metadata?.provider === "email";
+
+    return {
+        ...created,
+        auth_provider: authUser.app_metadata?.provider || "email",
+        has_password: hasEmailProvider,
+    };
 };
 
 // Login with email and password via Supabase Auth
