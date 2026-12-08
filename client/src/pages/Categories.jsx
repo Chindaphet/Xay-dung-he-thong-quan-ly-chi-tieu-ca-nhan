@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import "../styles/categories.css";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
 import useLanguage from "../hooks/useLanguage";
 
 import {
@@ -281,22 +282,6 @@ const handleDeleteCategory = async (category) => {
         );
     }
 };
-    const filteredCategories = categories.filter((category) => {
-    const matchesSearch = category.name
-        .toLowerCase()
-        .includes(searchTerm.trim().toLowerCase());
-
-    const matchesType =
-        filterType === "all" || category.type === filterType;
-
-    const matchesStatus =
-        filterStatus === "all" ||
-        (filterStatus === "active" && category.is_active) ||
-        (filterStatus === "inactive" && !category.is_active);
-
-        return matchesSearch && matchesType && matchesStatus;
-    });
-
     const incomeCategories = categories.filter(
         (category) => category.type === "income"
     );
@@ -368,23 +353,23 @@ const handleDeleteCategory = async (category) => {
                         </div>
 
                         <div className="category-filters">
-                            <select
+                            <CustomSelect
                                 value={filterType}
                                 onChange={(event) => setFilterType(event.target.value)}
                             >
                                 <option value="all">{t("categories.allTypes")}</option>
                                 <option value="income">{t("categories.income")}</option>
                                 <option value="expense">{t("categories.expense")}</option>
-                            </select>
+                            </CustomSelect>
 
-                            <select
+                            <CustomSelect
                                 value={filterStatus}
                                 onChange={(event) => setFilterStatus(event.target.value)}
                             >
                                 <option value="all">{t("categories.allStatuses")}</option>
                                 <option value="active">{t("categories.active")}</option>
                                 <option value="inactive">{t("categories.inactive")}</option>
-                            </select>
+                            </CustomSelect>
                         </div>
                     </div>
                     {error && (
@@ -459,7 +444,7 @@ const handleDeleteCategory = async (category) => {
                 {t("categories.categoryType")}
             </label>
 
-            <select
+            <CustomSelect
                 id="category-type"
                 name="type"
                 value={formData.type}
@@ -468,7 +453,7 @@ const handleDeleteCategory = async (category) => {
             >
                 <option value="income">{t("categories.income")}</option>
                 <option value="expense">{t("categories.expense")}</option>
-            </select>
+            </CustomSelect>
         </div>
 
         <div className="form-group">

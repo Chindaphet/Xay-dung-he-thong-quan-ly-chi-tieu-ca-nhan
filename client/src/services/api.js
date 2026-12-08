@@ -1,252 +1,1286 @@
+import { supabase } from "./supabase";
 
-const API_BASE_URL = "http://localhost:6116/api";
-// Send an HTTP request to the backend
-const apiRequest = async (endpoint, options = {}) => {
-    const token = localStorage.getItem("accessToken");
-    const headers = {"Content-Type": "application/json",...options.headers,}
-    if (token) {headers.Authorization = `Bearer ${token}`;}
-    const response = await fetch(`${API_BASE_URL}${endpoint}`,{...options,headers,});
-    const data = await response.json();
-    if (!response.ok) {
-        const error = new Error(data.message || "An unexpected API error occurred.");
-        error.status = response.status;
-        error.details = data.details || null;
-        throw error;}
-    return data;
+const getAuthUserId = async () => {
+    const {
+        data: { user },
+        error,
+    } = await supabase.auth.getUser();
+
+    if (error || !user) {
+        const authError = new Error("Not authenticated.");
+        authError.status = 401;
+        throw authError;
+    }
+
+    return user.id;
 };
 
-// Dashboard API
-export const getDashboardOverview = async (startDate,endDate) => {
-    const params = new URLSearchParams({startDate,endDate,});
-    return apiRequest(`/dashboard/overview?${params.toString()}`);
+const throwSupabaseError = (error, fallbackMessage) => {
+    const err = new Error(error?.message || fallbackMessage);
+    err.status = error?.status || 400;
+    throw err;
 };
 
-// Transaction APIs
+const toNum = (val) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
+};
+
+const getMonthRange = (monthStr) => {
+    const [year, month] = monthStr.slice(0, 7).split("-").map(Number);
+    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+    return { startDate, endDate, budgetMonth: startDate };
+};
+
+const PAGE_SIZE = 1000;
+
+const fetchAllRows = async (buildQuery, fallbackMessage) => {
+    const allRows = [];
+    let from = 0;
+
+    while (true) {
+        const { data, error } = await buildQuery().range(
+            from,
+            from + PAGE_SIZE - 1
+        );
+        if (error) throwSupabaseError(error, fallbackMessage);
+        const batch = data || [];
+        allRows.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+    }
+
+    return allRows;
+};
+
+// ========================================
+// DASHBOARD API
+// ========================================
+export const getDashboardOverview = async (startDate, endDate) => {
+    const userId = await getAuthUserId();
+
+    const rows = await fetchAllRows(
+        () =>
+            supabase
+                .from("transactions")
+                .select(
+                    "transactions_id, category_id, payment_method_id, type, amount, description, transaction_date, created_at, categories(name, color, icon), payment_methods(name, type)"
+                )
+                .eq("user_id", userId)
+                .is("deleted_at", null)
+                .gte("transaction_date", startDate)
+                .lte("transaction_date", endDate)
+                .order("transaction_date", { ascending: false })
+                .order("created_at", { ascending: false }),
+        "Failed to load dashboard overview."
+    );
+
+    let totalIncome = 0;
+    let totalExpenses = 0;
+    const trendMap = new Map();
+    const categoryMap = new Map();
+
+    for (const row of rows || []) {
+        const amt = toNum(row.amount);
+        const dateKey = String(row.transaction_date).slice(0, 10);
+
+        if (!trendMap.has(dateKey)) {
+            trendMap.set(dateKey, {
+                transaction_date: dateKey,
+                income: 0,
+                expenses: 0,
+            });
+        }
+        const dayEntry = trendMap.get(dateKey);
+
+        if (row.type === "income") {
+            totalIncome += amt;
+            dayEntry.income += amt;
+        } else {
+            totalExpenses += amt;
+            dayEntry.expenses += amt;
+
+            const catId = row.category_id;
+            if (!categoryMap.has(catId)) {
+                categoryMap.set(catId, {
+                    category_id: catId,
+                    category_name: row.categories?.name || "Unknown",
+                    category_color: row.categories?.color || "#64748b",
+                    category_icon: row.categories?.icon || "tag",
+                    total_amount: 0,
+                });
+            }
+            categoryMap.get(catId).total_amount += amt;
+        }
+    }
+
+    const incomeExpenseTrend = Array.from(trendMap.values()).sort((a, b) =>
+        a.transaction_date.localeCompare(b.transaction_date)
+    );
+
+    const expenseByCategory = Array.from(categoryMap.values()).sort(
+        (a, b) => b.total_amount - a.total_amount
+    );
+
+    const recentTransactions = (rows || []).slice(0, 10).map((row) => ({
+        transactions_id: row.transactions_id,
+        category_id: row.category_id,
+        category_name: row.categories?.name || "",
+        category_color: row.categories?.color || null,
+        category_icon: row.categories?.icon || null,
+        payment_method_id: row.payment_method_id,
+        payment_method_name: row.payment_methods?.name || null,
+        type: row.type,
+        amount: row.amount,
+        description: row.description,
+        transaction_date: row.transaction_date,
+        created_at: row.created_at,
+    }));
+
+    return {
+        success: true,
+        data: {
+            period: { startDate, endDate },
+            summary: {
+                total_income: totalIncome.toFixed(2),
+                total_expenses: totalExpenses.toFixed(2),
+                net_balance: (totalIncome - totalExpenses).toFixed(2),
+            },
+            incomeExpenseTrend,
+            expenseByCategory,
+            recentTransactions,
+        },
+    };
+};
+
+// ========================================
+// TRANSACTION APIs
+// ========================================
+const mapTransactionRow = (row) => ({
+    ...row,
+    category_name: row.categories?.name || "",
+    category_color: row.categories?.color || null,
+    category_icon: row.categories?.icon || null,
+    payment_method_name: row.payment_methods?.name || null,
+    payment_method_type: row.payment_methods?.type || null,
+});
+
 export const getTransactions = async () => {
-    return apiRequest("/transactions");
+    const userId = await getAuthUserId();
+    const data = await fetchAllRows(
+        () =>
+            supabase
+                .from("transactions")
+                .select(
+                    "*, categories(name, color, icon), payment_methods(name, type)"
+                )
+                .eq("user_id", userId)
+                .is("deleted_at", null)
+                .order("transaction_date", { ascending: false })
+                .order("created_at", { ascending: false }),
+        "Failed to load transactions."
+    );
+    return { success: true, data: data.map(mapTransactionRow) };
 };
 
 export const getTransactionById = async (transactionId) => {
-    return apiRequest(`/transactions/${transactionId}`);
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("transactions")
+        .select(
+            "*, categories(name, color, icon), payment_methods(name, type)"
+        )
+        .eq("user_id", userId)
+        .eq("transactions_id", transactionId)
+        .is("deleted_at", null)
+        .single();
+
+    if (error) throwSupabaseError(error, "Transaction not found.");
+    return { success: true, data: mapTransactionRow(data) };
 };
 
 export const createTransaction = async (transactionData) => {
-    return apiRequest("/transactions", {method: "POST",body: JSON.stringify(transactionData),});
+    const userId = await getAuthUserId();
+    const payload = {
+        user_id: userId,
+        category_id:
+            transactionData.category_id ?? transactionData.categoryId,
+        payment_method_id:
+            transactionData.payment_method_id ??
+            transactionData.paymentMethodId ??
+            null,
+        type: transactionData.type,
+        amount: Number(transactionData.amount),
+        description: transactionData.description || null,
+        transaction_date:
+            transactionData.transaction_date ??
+            transactionData.transactionDate ??
+            new Date().toISOString().slice(0, 10),
+    };
+
+    const { data, error } = await supabase
+        .from("transactions")
+        .insert(payload)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to create transaction.");
+    return { success: true, data };
 };
 
-export const updateTransaction = async (transactionId,transactionData) => {
-    return apiRequest(`/transactions/${transactionId}`, {method: "PUT",body: JSON.stringify(transactionData),});
+export const updateTransaction = async (transactionId, transactionData) => {
+    const userId = await getAuthUserId();
+    const updates = {
+        updated_at: new Date().toISOString(),
+    };
+    if (
+        transactionData.category_id !== undefined ||
+        transactionData.categoryId !== undefined
+    ) {
+        updates.category_id =
+            transactionData.category_id ?? transactionData.categoryId;
+    }
+    if (
+        transactionData.payment_method_id !== undefined ||
+        transactionData.paymentMethodId !== undefined
+    ) {
+        updates.payment_method_id =
+            transactionData.payment_method_id ??
+            transactionData.paymentMethodId ??
+            null;
+    }
+    if (transactionData.type !== undefined) updates.type = transactionData.type;
+    if (transactionData.amount !== undefined)
+        updates.amount = Number(transactionData.amount);
+    if (transactionData.description !== undefined)
+        updates.description = transactionData.description || null;
+    if (
+        transactionData.transaction_date !== undefined ||
+        transactionData.transactionDate !== undefined
+    ) {
+        updates.transaction_date =
+            transactionData.transaction_date ?? transactionData.transactionDate;
+    }
+
+    const { data, error } = await supabase
+        .from("transactions")
+        .update(updates)
+        .eq("user_id", userId)
+        .eq("transactions_id", transactionId)
+        .is("deleted_at", null)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update transaction.");
+    return { success: true, data };
 };
+
 export const deleteTransaction = async (transactionId) => {
-    return apiRequest(`/transactions/${transactionId}`, {
-        method: "DELETE",
-    });
+    const userId = await getAuthUserId();
+    const { error } = await supabase
+        .from("transactions")
+        .update({ deleted_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .eq("transactions_id", transactionId);
+
+    if (error) throwSupabaseError(error, "Failed to delete transaction.");
+    return { success: true };
 };
 
-// Category API
+// ========================================
+// CATEGORY APIs
+// ========================================
 export const getCategories = async (includeInactive = false) => {
-    const params = new URLSearchParams({
-        includeInactive: String(includeInactive),
-    });
+    const userId = await getAuthUserId();
+    let query = supabase
+        .from("categories")
+        .select("*")
+        .eq("user_id", userId)
+        .order("name", { ascending: true });
 
-    return apiRequest(`/categories?${params.toString()}`);
+    if (!includeInactive) {
+        query = query.eq("is_active", true);
+    }
+
+    const { data, error } = await query;
+    if (error) throwSupabaseError(error, "Failed to load categories.");
+    return { success: true, data: data || [] };
 };
 
 export const createCategory = async (categoryData) => {
-    return apiRequest("/categories", {
-        method: "POST",
-        body: JSON.stringify(categoryData),
-    });
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("categories")
+        .insert({
+            user_id: userId,
+            name: String(categoryData.name || "").trim(),
+            type: categoryData.type,
+            color: categoryData.color || null,
+            icon: categoryData.icon || null,
+        })
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to create category.");
+    return { success: true, data };
 };
 
-export const updateCategory = async (categoryId,categoryData) => {
-    return apiRequest(`/categories/${categoryId}`, {
-        method: "PUT",
-        body: JSON.stringify(categoryData),
-    });
+export const updateCategory = async (categoryId, categoryData) => {
+    const userId = await getAuthUserId();
+    const updates = {};
+    if (categoryData.name !== undefined)
+        updates.name = String(categoryData.name).trim();
+    if (categoryData.type !== undefined) updates.type = categoryData.type;
+    if (categoryData.color !== undefined) updates.color = categoryData.color;
+    if (categoryData.icon !== undefined) updates.icon = categoryData.icon;
+
+    const { data, error } = await supabase
+        .from("categories")
+        .update(updates)
+        .eq("user_id", userId)
+        .eq("category_id", categoryId)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update category.");
+    return { success: true, data };
 };
 
-export const toggleCategory = async (categoryId,isActive) => {
-    return apiRequest(`/categories/${categoryId}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive }),
-    });
+export const toggleCategory = async (categoryId, isActive) => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("categories")
+        .update({ is_active: Boolean(isActive) })
+        .eq("user_id", userId)
+        .eq("category_id", categoryId)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update category status.");
+    return { success: true, data };
 };
-// Delete a category
+
 export const deleteCategory = async (categoryId) => {
-    return apiRequest(`/categories/${categoryId}`, {
-        method: "DELETE",
-    });
-};
-// Payment Method API
-export const getPaymentMethods = async (includeInactive = false) => {
-    const params = new URLSearchParams({
-        includeInactive: String(includeInactive),
-    });
+    const userId = await getAuthUserId();
+    const { error } = await supabase
+        .from("categories")
+        .delete()
+        .eq("user_id", userId)
+        .eq("category_id", categoryId);
 
-    return apiRequest(`/payment-methods?${params.toString()}`);
+    if (error) {
+        if (error.code === "23503") {
+            const fkError = new Error(
+                "Cannot delete this category because it is used by existing transactions or budgets. Deactivate it instead."
+            );
+            fkError.status = 409;
+            throw fkError;
+        }
+        throwSupabaseError(error, "Failed to delete category.");
+    }
+    return { success: true };
+};
+
+// ========================================
+// PAYMENT METHOD APIs
+// ========================================
+export const getPaymentMethods = async (includeInactive = false) => {
+    const userId = await getAuthUserId();
+    let query = supabase
+        .from("payment_methods")
+        .select("*")
+        .eq("user_id", userId)
+        .order("name", { ascending: true });
+
+    if (!includeInactive) {
+        query = query.eq("is_active", true);
+    }
+
+    const { data, error } = await query;
+    if (error) throwSupabaseError(error, "Failed to load payment methods.");
+    return { success: true, data: data || [] };
 };
 
 export const createPaymentMethod = async (paymentMethodData) => {
-    return apiRequest("/payment-methods", {
-        method: "POST",
-        body: JSON.stringify(paymentMethodData),
-    });
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("payment_methods")
+        .insert({
+            user_id: userId,
+            name: String(paymentMethodData.name || "").trim(),
+            type: paymentMethodData.type,
+        })
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to create payment method.");
+    return { success: true, data };
 };
 
-export const updatePaymentMethod = async (paymentMethodId,paymentMethodData) => {
-    return apiRequest(`/payment-methods/${paymentMethodId}`, {
-        method: "PUT",
-        body: JSON.stringify(paymentMethodData),
-    });
+export const updatePaymentMethod = async (
+    paymentMethodId,
+    paymentMethodData
+) => {
+    const userId = await getAuthUserId();
+    const updates = {};
+    if (paymentMethodData.name !== undefined)
+        updates.name = String(paymentMethodData.name).trim();
+    if (paymentMethodData.type !== undefined)
+        updates.type = paymentMethodData.type;
+
+    const { data, error } = await supabase
+        .from("payment_methods")
+        .update(updates)
+        .eq("user_id", userId)
+        .eq("payment_method_id", paymentMethodId)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update payment method.");
+    return { success: true, data };
 };
 
-export const togglePaymentMethod = async (paymentMethodId,isActive) => {
-    return apiRequest(`/payment-methods/${paymentMethodId}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive }),
-    });
+export const togglePaymentMethod = async (paymentMethodId, isActive) => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("payment_methods")
+        .update({ is_active: Boolean(isActive) })
+        .eq("user_id", userId)
+        .eq("payment_method_id", paymentMethodId)
+        .select("*")
+        .single();
+
+    if (error)
+        throwSupabaseError(error, "Failed to update payment method status.");
+    return { success: true, data };
 };
 
-// Get monthly budget overview
+// ========================================
+// BUDGET APIs
+// ========================================
 export const getBudgetOverview = async (month) => {
-    const params = new URLSearchParams({
-        month,
+    const userId = await getAuthUserId();
+    const { startDate, endDate, budgetMonth } = getMonthRange(month);
+
+    const { data: budget, error: budgetError } = await supabase
+        .from("budgets")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("budget_month", budgetMonth)
+        .maybeSingle();
+
+    if (budgetError) throwSupabaseError(budgetError, "Failed to load budget.");
+
+    if (!budget) {
+        return {
+            success: true,
+            data: {
+                month: budgetMonth,
+                budget: null,
+                categoryBudgets: [],
+                categoryBudgetSummary: {
+                    allocatedAmount: "0.00",
+                    isExceeded: false,
+                    exceededAmount: "0.00",
+                },
+            },
+        };
+    }
+
+    const [{ data: catBudgets, error: cbError }, expenses] = await Promise.all([
+        supabase
+            .from("budget_categories")
+            .select("*, categories(name, color, icon, is_active)")
+            .eq("budget_id", budget.budget_id)
+            .eq("user_id", userId),
+        fetchAllRows(
+            () =>
+                supabase
+                    .from("transactions")
+                    .select("category_id, amount")
+                    .eq("user_id", userId)
+                    .eq("type", "expense")
+                    .is("deleted_at", null)
+                    .gte("transaction_date", startDate)
+                    .lte("transaction_date", endDate),
+            "Failed to load expenses."
+        ),
+    ]);
+
+    if (cbError) throwSupabaseError(cbError, "Failed to load category budgets.");
+
+    let totalSpent = 0;
+    const spentByCategory = new Map();
+    for (const tx of expenses || []) {
+        const amt = toNum(tx.amount);
+        totalSpent += amt;
+        spentByCategory.set(
+            tx.category_id,
+            (spentByCategory.get(tx.category_id) || 0) + amt
+        );
+    }
+
+    const totalAmount = toNum(budget.total_amount);
+    const remainingAmount = totalAmount - totalSpent;
+    let allocatedAmount = 0;
+
+    const formattedCategoryBudgets = (catBudgets || []).map((item) => {
+        const catBudget = toNum(item.amount);
+        const catSpent = spentByCategory.get(item.category_id) || 0;
+        allocatedAmount += catBudget;
+        return {
+            budgetCategoryId: item.budget_category_id,
+            categoryId: item.category_id,
+            categoryName: item.categories?.name || "",
+            categoryColor: item.categories?.color || null,
+            categoryIcon: item.categories?.icon || null,
+            categoryIsActive: item.categories?.is_active ?? true,
+            budgetAmount: catBudget.toFixed(2),
+            totalSpent: catSpent.toFixed(2),
+            remainingAmount: (catBudget - catSpent).toFixed(2),
+        };
     });
 
-    return apiRequest(
-        `/budgets?${params.toString()}`
-    );
+    const exceededAmount = Math.max(allocatedAmount - totalAmount, 0);
+
+    return {
+        success: true,
+        data: {
+            month: budgetMonth,
+            budget: {
+                budgetId: budget.budget_id,
+                totalAmount: totalAmount.toFixed(2),
+                totalSpent: totalSpent.toFixed(2),
+                remainingAmount: remainingAmount.toFixed(2),
+                isExceeded: remainingAmount < 0,
+            },
+            categoryBudgets: formattedCategoryBudgets,
+            categoryBudgetSummary: {
+                allocatedAmount: allocatedAmount.toFixed(2),
+                isExceeded: allocatedAmount > totalAmount,
+                exceededAmount: exceededAmount.toFixed(2),
+            },
+        },
+    };
 };
 
-// Create a monthly budget
 export const createBudget = async (budgetData) => {
-    return apiRequest("/budgets", {
-        method: "POST",
-        body: JSON.stringify(budgetData),
-    });
-};
-
-// Update the overall monthly budget
-export const updateBudget = async (budgetId,budgetData) => {
-    return apiRequest(`/budgets/${budgetId}`, {
-        method: "PUT",
-        body: JSON.stringify(budgetData),
-    });
-};
-
-// Add a category budget
-export const createCategoryBudget = async (budgetId,categoryData) => {
-    return apiRequest(
-        `/budgets/${budgetId}/categories`,
-        {
-            method: "POST",
-            body: JSON.stringify(categoryData),
-        }
+    const userId = await getAuthUserId();
+    const rawMonth = budgetData.month || budgetData.budget_month;
+    const budgetMonth = rawMonth.length === 7 ? `${rawMonth}-01` : rawMonth;
+    const totalAmount = Number(
+        budgetData.totalAmount ?? budgetData.total_amount
     );
+
+    const { data, error } = await supabase
+        .from("budgets")
+        .insert({
+            user_id: userId,
+            budget_month: budgetMonth,
+            total_amount: totalAmount,
+        })
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to create budget.");
+    return { success: true, data };
 };
 
-// Update a category budget
-export const updateCategoryBudget = async (budgetId,categoryId,categoryData) => {
-    return apiRequest(
-        `/budgets/${budgetId}/categories/${categoryId}`,
-        {
-            method: "PUT",
-            body: JSON.stringify(categoryData),
-        }
+export const updateBudget = async (budgetId, budgetData) => {
+    const userId = await getAuthUserId();
+    const totalAmount = Number(
+        budgetData.totalAmount ?? budgetData.total_amount
     );
+
+    const { data, error } = await supabase
+        .from("budgets")
+        .update({
+            total_amount: totalAmount,
+            updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", userId)
+        .eq("budget_id", budgetId)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update budget.");
+    return { success: true, data };
 };
 
-// Delete a category budget
-export const deleteCategoryBudget = async (budgetId,categoryId) => {
-    return apiRequest(
-        `/budgets/${budgetId}/categories/${categoryId}`,
-        {
-            method: "DELETE",
-        }
-    );
+export const createCategoryBudget = async (budgetId, categoryData) => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("budget_categories")
+        .insert({
+            budget_id: budgetId,
+            user_id: userId,
+            category_id: categoryData.categoryId ?? categoryData.category_id,
+            amount: Number(categoryData.amount),
+        })
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to add category budget.");
+    return { success: true, data };
+};
+
+export const updateCategoryBudget = async (
+    budgetId,
+    categoryId,
+    categoryData
+) => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("budget_categories")
+        .update({
+            amount: Number(categoryData.amount),
+            updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", userId)
+        .eq("budget_id", budgetId)
+        .eq("category_id", categoryId)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update category budget.");
+    return { success: true, data };
+};
+
+export const deleteCategoryBudget = async (budgetId, categoryId) => {
+    const userId = await getAuthUserId();
+    const { error } = await supabase
+        .from("budget_categories")
+        .delete()
+        .eq("user_id", userId)
+        .eq("budget_id", budgetId)
+        .eq("category_id", categoryId);
+
+    if (error) throwSupabaseError(error, "Failed to delete category budget.");
+    return { success: true };
 };
 
 // ========================================
 // RECURRING APIs
 // ========================================
+const mapRecurringRow = (row) => ({
+    ...row,
+    category_name: row.categories?.name || "",
+    category_color: row.categories?.color || null,
+    category_icon: row.categories?.icon || null,
+    payment_method_name: row.payment_methods?.name || null,
+});
 
-// Get all recurring transactions
 export const getRecurring = async () => {
-    return apiRequest("/recurring");
+    const userId = await getAuthUserId();
+    try {
+        await supabase.rpc("process_due_recurring_transactions");
+    } catch {
+        // Ignore if RPC is not installed yet
+    }
+
+    const { data, error } = await supabase
+        .from("recurring_transactions")
+        .select(
+            "*, categories(name, color, icon), payment_methods(name, type)"
+        )
+        .eq("user_id", userId)
+        .order("next_due_date", { ascending: true });
+
+    if (error) throwSupabaseError(error, "Failed to load recurring items.");
+    return { success: true, data: (data || []).map(mapRecurringRow) };
 };
 
-// Get one recurring transaction
 export const getRecurringById = async (recurringId) => {
-    return apiRequest(`/recurring/${recurringId}`);
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("recurring_transactions")
+        .select(
+            "*, categories(name, color, icon), payment_methods(name, type)"
+        )
+        .eq("user_id", userId)
+        .eq("recurring_id", recurringId)
+        .single();
+
+    if (error) throwSupabaseError(error, "Recurring transaction not found.");
+    return { success: true, data: mapRecurringRow(data) };
 };
 
-// Create a recurring transaction
 export const createRecurring = async (recurringData) => {
-    return apiRequest("/recurring", {
-        method: "POST",
-        body: JSON.stringify(recurringData),
-    });
+    const userId = await getAuthUserId();
+    const startDate =
+        recurringData.start_date ??
+        recurringData.startDate ??
+        new Date().toISOString().slice(0, 10);
+
+    const { data, error } = await supabase
+        .from("recurring_transactions")
+        .insert({
+            user_id: userId,
+            category_id: recurringData.category_id ?? recurringData.categoryId,
+            payment_method_id:
+                recurringData.payment_method_id ??
+                recurringData.paymentMethodId ??
+                null,
+            type: recurringData.type,
+            amount: Number(recurringData.amount),
+            description: recurringData.description || null,
+            frequency: recurringData.frequency,
+            start_date: startDate,
+            end_date: recurringData.end_date ?? recurringData.endDate ?? null,
+            next_due_date:
+                recurringData.next_due_date ??
+                recurringData.nextDueDate ??
+                startDate,
+        })
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to create recurring item.");
+    return { success: true, data };
 };
 
-// Update a recurring transaction
-export const updateRecurring = async (recurringId,recurringData) => {
-    return apiRequest(`/recurring/${recurringId}`, {
-        method: "PUT",
-        body: JSON.stringify(recurringData),
-    });
+export const updateRecurring = async (recurringId, recurringData) => {
+    const userId = await getAuthUserId();
+    const updates = {};
+    if (
+        recurringData.category_id !== undefined ||
+        recurringData.categoryId !== undefined
+    ) {
+        updates.category_id =
+            recurringData.category_id ?? recurringData.categoryId;
+    }
+    if (
+        recurringData.payment_method_id !== undefined ||
+        recurringData.paymentMethodId !== undefined
+    ) {
+        updates.payment_method_id =
+            recurringData.payment_method_id ??
+            recurringData.paymentMethodId ??
+            null;
+    }
+    if (recurringData.type !== undefined) updates.type = recurringData.type;
+    if (recurringData.amount !== undefined)
+        updates.amount = Number(recurringData.amount);
+    if (recurringData.description !== undefined)
+        updates.description = recurringData.description || null;
+    if (recurringData.frequency !== undefined)
+        updates.frequency = recurringData.frequency;
+    if (
+        recurringData.start_date !== undefined ||
+        recurringData.startDate !== undefined
+    ) {
+        updates.start_date =
+            recurringData.start_date ?? recurringData.startDate;
+    }
+    if (
+        recurringData.end_date !== undefined ||
+        recurringData.endDate !== undefined
+    ) {
+        updates.end_date =
+            recurringData.end_date ?? recurringData.endDate ?? null;
+    }
+    if (
+        recurringData.next_due_date !== undefined ||
+        recurringData.nextDueDate !== undefined
+    ) {
+        updates.next_due_date =
+            recurringData.next_due_date ?? recurringData.nextDueDate;
+    }
+
+    const { data, error } = await supabase
+        .from("recurring_transactions")
+        .update(updates)
+        .eq("user_id", userId)
+        .eq("recurring_id", recurringId)
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update recurring item.");
+    return { success: true, data };
 };
 
-// Activate or deactivate a recurring transaction
-export const toggleRecurring = async (recurringId,isActive) => {
-    return apiRequest(`/recurring/${recurringId}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive }),
-    });
+export const toggleRecurring = async (recurringId, isActive) => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("recurring_transactions")
+        .update({ is_active: Boolean(isActive) })
+        .eq("user_id", userId)
+        .eq("recurring_id", recurringId)
+        .select("*")
+        .single();
+
+    if (error)
+        throwSupabaseError(error, "Failed to update recurring status.");
+    return { success: true, data };
 };
 
 // ========================================
 // SMART ANALYSIS API
 // ========================================
 export const getSmartAnalysis = async (startDate, endDate) => {
-    const params = new URLSearchParams({
-        startDate,
-        endDate,
-    });
+    const userId = await getAuthUserId();
 
-    return apiRequest(`/smart-analysis?${params.toString()}`);
+    const start = new Date(`${startDate}T00:00:00Z`);
+    const end = new Date(`${endDate}T00:00:00Z`);
+    const periodDays =
+        Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+
+    const previousEnd = new Date(start);
+    previousEnd.setUTCDate(previousEnd.getUTCDate() - 1);
+    const previousStart = new Date(previousEnd);
+    previousStart.setUTCDate(previousStart.getUTCDate() - periodDays + 1);
+
+    const previousStartDate = previousStart.toISOString().slice(0, 10);
+    const previousEndDate = previousEnd.toISOString().slice(0, 10);
+
+    const [currentRows, prevRows] = await Promise.all([
+        fetchAllRows(
+            () =>
+                supabase
+                    .from("transactions")
+                    .select(
+                        "type, amount, category_id, transaction_date, categories(name, color, icon)"
+                    )
+                    .eq("user_id", userId)
+                    .is("deleted_at", null)
+                    .gte("transaction_date", startDate)
+                    .lte("transaction_date", endDate),
+            "Failed to load smart analysis."
+        ),
+        fetchAllRows(
+            () =>
+                supabase
+                    .from("transactions")
+                    .select("type, amount")
+                    .eq("user_id", userId)
+                    .is("deleted_at", null)
+                    .gte("transaction_date", previousStartDate)
+                    .lte("transaction_date", previousEndDate),
+            "Failed to load previous period."
+        ),
+    ]);
+
+    let totalIncome = 0;
+    let totalExpenses = 0;
+    const catMap = new Map();
+    const monthMap = new Map();
+
+    for (const row of currentRows || []) {
+        const amt = toNum(row.amount);
+        if (row.type === "income") {
+            totalIncome += amt;
+        } else {
+            totalExpenses += amt;
+            const catId = row.category_id;
+            if (!catMap.has(catId)) {
+                catMap.set(catId, {
+                    category_id: catId,
+                    category_name: row.categories?.name || "Unknown",
+                    category_color: row.categories?.color || "#64748b",
+                    category_icon: row.categories?.icon || "tag",
+                    total_amount: 0,
+                });
+            }
+            catMap.get(catId).total_amount += amt;
+
+            const monthKey = String(row.transaction_date).slice(0, 7);
+            monthMap.set(monthKey, (monthMap.get(monthKey) || 0) + amt);
+        }
+    }
+
+    let previousExpenses = 0;
+    for (const row of prevRows || []) {
+        if (row.type === "expense") previousExpenses += toNum(row.amount);
+    }
+
+    const categoryAnalysis = Array.from(catMap.values())
+        .sort((a, b) => b.total_amount - a.total_amount)
+        .map((c) => ({
+            ...c,
+            percentage:
+                totalExpenses > 0
+                    ? Number(((c.total_amount / totalExpenses) * 100).toFixed(2))
+                    : 0,
+        }));
+
+    const monthlyTrend = Array.from(monthMap.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([month, total_expenses]) => ({ month, total_expenses }));
+
+    const expenseChange =
+        previousExpenses === 0
+            ? totalExpenses === 0
+                ? 0
+                : null
+            : Number(
+                  (
+                      ((totalExpenses - previousExpenses) / previousExpenses) *
+                      100
+                  ).toFixed(2)
+              );
+
+    const insights = [];
+    if (previousExpenses === 0 && totalExpenses > 0) {
+        insights.push({
+            type: "expense_no_previous_data",
+            message:
+                "You had no expenses in the previous period, so a percentage comparison is unavailable.",
+            percentage: null,
+        });
+    } else if (totalExpenses > previousExpenses) {
+        insights.push({
+            type: "expense_increase",
+            message:
+                "Your expenses increased compared to the previous period.",
+            percentage: expenseChange,
+        });
+    } else if (totalExpenses < previousExpenses) {
+        insights.push({
+            type: "expense_decrease",
+            message:
+                "Your expenses decreased compared to the previous period.",
+            percentage: Math.abs(expenseChange),
+        });
+    } else {
+        insights.push({
+            type: "expense_stable",
+            message:
+                "Your expenses remained unchanged compared to the previous period.",
+            percentage: 0,
+        });
+    }
+
+    if (categoryAnalysis.length > 0) {
+        const top = categoryAnalysis[0];
+        insights.push({
+            type: "highest_spending_category",
+            category_name: top.category_name,
+            total_amount: top.total_amount,
+            percentage: top.percentage,
+        });
+    }
+
+    const budgetMonth = `${endDate.slice(0, 7)}-01`;
+    const isFullMonth =
+        startDate.slice(0, 7) === endDate.slice(0, 7) &&
+        startDate === budgetMonth &&
+        endDate ===
+            new Date(
+                Date.UTC(
+                    Number(endDate.slice(0, 4)),
+                    Number(endDate.slice(5, 7)),
+                    0
+                )
+            )
+                .toISOString()
+                .slice(0, 10);
+
+    let budgetAnalysis = null;
+    const recommendations = [];
+
+    if (isFullMonth) {
+        const { data: monthlyBudget } = await supabase
+            .from("budgets")
+            .select("total_amount")
+            .eq("user_id", userId)
+            .eq("budget_month", budgetMonth)
+            .maybeSingle();
+
+        if (monthlyBudget) {
+            const budgetAmount = toNum(monthlyBudget.total_amount);
+            const remainingBudget = budgetAmount - totalExpenses;
+            const usagePct =
+                budgetAmount > 0
+                    ? Number(((totalExpenses / budgetAmount) * 100).toFixed(2))
+                    : 0;
+            budgetAnalysis = {
+                budget_amount: budgetAmount,
+                total_expenses: totalExpenses,
+                remaining_budget: remainingBudget,
+                usage_percentage: usagePct,
+            };
+
+            if (remainingBudget < 0) {
+                recommendations.push({
+                    type: "budget_exceeded",
+                    message:
+                        "You have exceeded your monthly budget. Consider reducing non-essential expenses.",
+                });
+            } else if (usagePct >= 80) {
+                recommendations.push({
+                    type: "budget_warning",
+                    message:
+                        "You have used at least 80% of your monthly budget. Monitor your spending carefully.",
+                });
+            } else {
+                recommendations.push({
+                    type: "budget_healthy",
+                    message:
+                        "Your spending is currently within your monthly budget.",
+                });
+            }
+        }
+    }
+
+    if (!budgetAnalysis) {
+        recommendations.push({
+            type: "no_budget",
+            message: "Set a monthly budget to better manage your expenses.",
+        });
+    }
+
+    return {
+        success: true,
+        data: {
+            period: { start_date: startDate, end_date: endDate },
+            previous_period: {
+                start_date: previousStartDate,
+                end_date: previousEndDate,
+            },
+            summary: {
+                total_income: totalIncome,
+                total_expenses: totalExpenses,
+                net_balance: totalIncome - totalExpenses,
+            },
+            expense_comparison: {
+                current_expenses: totalExpenses,
+                previous_expenses: previousExpenses,
+                percentage_change: expenseChange,
+            },
+            category_analysis: categoryAnalysis,
+            monthly_trend: monthlyTrend,
+            budget_analysis: budgetAnalysis,
+            insights,
+            recommendations,
+        },
+    };
 };
 
 // ========================================
 // WHAT-IF SIMULATOR API
 // ========================================
-
-// Run a financial simulation
 export const runSimulator = async (simulationData) => {
-    return apiRequest("/simulator", {
-        method: "POST",
-        body: JSON.stringify(simulationData),
-    });
+    const userId = await getAuthUserId();
+    const {
+        month,
+        expenseReductions = [],
+        budgetAdjustment = {},
+        monthlySavingsTarget = 0,
+    } = simulationData;
+
+    const { startDate, endDate, budgetMonth } = getMonthRange(month);
+
+    const [txRows, { data: catRows, error: catErr }, { data: budgetRow }] =
+        await Promise.all([
+            fetchAllRows(
+                () =>
+                    supabase
+                        .from("transactions")
+                        .select("type, amount, category_id")
+                        .eq("user_id", userId)
+                        .is("deleted_at", null)
+                        .gte("transaction_date", startDate)
+                        .lte("transaction_date", endDate),
+                "Failed to load transactions."
+            ),
+            supabase
+                .from("categories")
+                .select("category_id, name, type")
+                .eq("user_id", userId)
+                .eq("is_active", true),
+            supabase
+                .from("budgets")
+                .select("budget_id, total_amount")
+                .eq("user_id", userId)
+                .eq("budget_month", budgetMonth)
+                .maybeSingle(),
+        ]);
+
+    if (catErr) throwSupabaseError(catErr, "Failed to load categories.");
+
+    let totalIncome = 0;
+    let totalExpenses = 0;
+    const spentByCat = new Map();
+
+    for (const tx of txRows || []) {
+        const amt = toNum(tx.amount);
+        if (tx.type === "income") {
+            totalIncome += amt;
+        } else {
+            totalExpenses += amt;
+            spentByCat.set(
+                tx.category_id,
+                (spentByCat.get(tx.category_id) || 0) + amt
+            );
+        }
+    }
+
+    const catById = new Map((catRows || []).map((c) => [c.category_id, c]));
+    const reductionDetails = [];
+
+    for (const reduction of expenseReductions) {
+        const cat = catById.get(reduction.categoryId);
+        if (!cat || cat.type !== "expense") continue;
+        const actualSpent = spentByCat.get(cat.category_id) || 0;
+        const pct = Number(reduction.reductionPercentage);
+        const reductionAmount = (actualSpent * pct) / 100;
+        reductionDetails.push({
+            categoryId: cat.category_id,
+            categoryName: cat.name,
+            actualSpent,
+            reductionPercentage: pct,
+            reductionAmount,
+            projectedSpent: actualSpent - reductionAmount,
+        });
+    }
+
+    const totalExpenseReduction = reductionDetails.reduce(
+        (sum, item) => sum + item.reductionAmount,
+        0
+    );
+    const projectedExpenses = Math.max(totalExpenses - totalExpenseReduction, 0);
+
+    let originalCategoryBudgets = [];
+    if (budgetRow) {
+        const { data: cbRows } = await supabase
+            .from("budget_categories")
+            .select("category_id, amount")
+            .eq("budget_id", budgetRow.budget_id)
+            .eq("user_id", userId);
+        originalCategoryBudgets = cbRows || [];
+    }
+
+    const originalTotalBudget = budgetRow ? toNum(budgetRow.total_amount) : 0;
+    const adjustedTotalBudget =
+        budgetAdjustment.totalAmount !== undefined
+            ? Number(budgetAdjustment.totalAmount)
+            : originalTotalBudget;
+
+    const categoryBudgetMap = new Map(
+        originalCategoryBudgets.map((item) => [
+            item.category_id,
+            toNum(item.amount),
+        ])
+    );
+
+    for (const adj of budgetAdjustment.categoryBudgets || []) {
+        categoryBudgetMap.set(adj.categoryId, Number(adj.amount));
+    }
+
+    const originalAllocatedBudget = originalCategoryBudgets.reduce(
+        (sum, item) => sum + toNum(item.amount),
+        0
+    );
+    const adjustedAllocatedBudget = Array.from(
+        categoryBudgetMap.values()
+    ).reduce((sum, amt) => sum + amt, 0);
+
+    const baselineBalance = totalIncome - totalExpenses;
+    const projectedBalance = totalIncome - projectedExpenses;
+    const balanceAfterSavings =
+        projectedBalance - Number(monthlySavingsTarget);
+
+    const fmt = (v) => Number(v.toFixed(2)).toFixed(2);
+
+    return {
+        success: true,
+        data: {
+            month,
+            actual: {
+                totalIncome: fmt(totalIncome),
+                totalExpenses: fmt(totalExpenses),
+                netBalance: fmt(baselineBalance),
+                totalBudget: fmt(originalTotalBudget),
+                allocatedCategoryBudget: fmt(originalAllocatedBudget),
+            },
+            simulation: {
+                totalIncome: fmt(totalIncome),
+                totalExpenseReduction: fmt(totalExpenseReduction),
+                projectedExpenses: fmt(projectedExpenses),
+                projectedBalance: fmt(projectedBalance),
+                totalBudget: fmt(adjustedTotalBudget),
+                allocatedCategoryBudget: fmt(adjustedAllocatedBudget),
+                monthlySavingsTarget: fmt(Number(monthlySavingsTarget)),
+                balanceAfterSavings: fmt(balanceAfterSavings),
+                canReachSavingsGoal: balanceAfterSavings >= 0,
+            },
+            expenseReductions: reductionDetails.map((item) => ({
+                categoryId: item.categoryId,
+                categoryName: item.categoryName,
+                actualSpent: fmt(item.actualSpent),
+                reductionPercentage: item.reductionPercentage,
+                reductionAmount: fmt(item.reductionAmount),
+                projectedSpent: fmt(item.projectedSpent),
+            })),
+            budgetComparison: {
+                originalTotalBudget: fmt(originalTotalBudget),
+                adjustedTotalBudget: fmt(adjustedTotalBudget),
+                originalAllocatedBudget: fmt(originalAllocatedBudget),
+                adjustedAllocatedBudget: fmt(adjustedAllocatedBudget),
+                isTotalBudgetExceeded:
+                    adjustedAllocatedBudget > adjustedTotalBudget,
+            },
+        },
+    };
 };
 
 // ========================================
-// SETTINGS API
+// SETTINGS APIs
 // ========================================
-
-// Get user settings
 export const getSettings = async () => {
-    return apiRequest("/settings");
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("user_settings")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (error) throwSupabaseError(error, "Failed to load settings.");
+
+    if (!data) {
+        const { data: created, error: createErr } = await supabase
+            .from("user_settings")
+            .upsert({ user_id: userId }, { onConflict: "user_id" })
+            .select("*")
+            .single();
+        if (createErr)
+            throwSupabaseError(createErr, "Failed to initialize settings.");
+        return { success: true, data: { settings: created } };
+    }
+
+    return { success: true, data: { settings: data } };
 };
 
-// Update user settings
 export const updateSettings = async (settingsData) => {
-    return apiRequest("/settings", {
-        method: "PUT",
-        body: JSON.stringify(settingsData),
-    });
+    const userId = await getAuthUserId();
+    const updates = {
+        user_id: userId,
+        updated_at: new Date().toISOString(),
+    };
+    if (settingsData.theme !== undefined) updates.theme = settingsData.theme;
+    if (settingsData.currency !== undefined)
+        updates.currency = settingsData.currency;
+    const numFmt = settingsData.number_format ?? settingsData.numberFormat;
+    if (numFmt !== undefined) updates.number_format = numFmt;
+
+    const { data, error } = await supabase
+        .from("user_settings")
+        .upsert(updates, { onConflict: "user_id" })
+        .select("*")
+        .single();
+
+    if (error) throwSupabaseError(error, "Failed to update settings.");
+    return { success: true, data: { settings: data } };
 };
-export const changePassword = async (passwordData) =>
-    apiRequest("/auth/change-password", {
-        method: "PUT",
-        body: JSON.stringify(passwordData),
+
+export const changePassword = async (passwordData) => {
+    const newPassword =
+        passwordData.newPassword ?? passwordData.new_password ?? "";
+    const { error } = await supabase.auth.updateUser({
+        password: newPassword,
     });
+    if (error) throwSupabaseError(error, "Failed to change password.");
+    return { success: true };
+};

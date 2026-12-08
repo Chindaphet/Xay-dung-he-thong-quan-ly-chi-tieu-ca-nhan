@@ -415,14 +415,16 @@
     padding: 0 10px;
 
     color: var(--text-primary);
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
     outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .date-filter-group input:focus {
     border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
 }
 
 /* ========================================
@@ -493,12 +495,12 @@
 
 .summary-card.income .summary-card-icon {
     color: var(--success);
-    background: #e8f7f0;
+    background: var(--tint-success);
 }
 
 .summary-card.expenses .summary-card-icon {
     color: var(--danger);
-    background: #fcecef;
+    background: var(--tint-danger);
 }
 
 .summary-card.balance .summary-card-icon {
@@ -508,7 +510,7 @@
 
 .summary-card.savings .summary-card-icon {
     color: #0d9488;
-    background: #e6f7f5;
+    background: var(--tint-info);
 }
 
 .summary-card-amount {
@@ -584,10 +586,11 @@
     min-width: 0;
     padding: 22px;
 
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .chart-card-header {
@@ -688,10 +691,11 @@
     min-width: 0;
     padding: 22px;
 
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .recent-transactions-header {
@@ -742,7 +746,7 @@
 .transactions-table th {
     padding: 12px 14px;
     color: var(--text-secondary);
-    background: #faf9fd;
+    background: var(--surface-muted);
     border-bottom: 1px solid var(--border);
     font-size: 10px;
     font-weight: 700;
@@ -784,12 +788,12 @@
 
 .type-income {
     color: var(--success);
-    background: #e8f7f0;
+    background: var(--tint-success);
 }
 
 .type-expense {
     color: var(--danger);
-    background: #fcecef;
+    background: var(--tint-danger);
 }
 
 .amount-column {

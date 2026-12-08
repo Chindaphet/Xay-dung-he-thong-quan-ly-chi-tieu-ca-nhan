@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
 import Header from "../components/layout/Header";
+import CustomDatePicker from "../components/common/CustomDatePicker";
 import { getSmartAnalysis } from "../services/api";
 import "../styles/smart-analysis.css";
 import {
@@ -164,11 +165,11 @@ function SmartAnalysis({
                                     {t("smartAnalysis.from")}
                                 </label>
 
-                                <input
+                                <CustomDatePicker
                                     id="analysis-start-date"
-                                    type="date"
                                     value={startDate}
                                     max={endDate}
+                                    required
                                     onChange={handleStartDateChange}
                                 />
                             </div>
@@ -178,12 +179,12 @@ function SmartAnalysis({
                                     {t("smartAnalysis.to")}
                                 </label>
 
-                                <input
+                                <CustomDatePicker
                                     id="analysis-end-date"
-                                    type="date"
                                     value={endDate}
                                     min={startDate}
                                     max={getLocalDate()}
+                                    required
                                     onChange={handleEndDateChange}
                                 />
                             </div>
