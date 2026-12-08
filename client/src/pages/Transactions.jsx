@@ -7,6 +7,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import "../styles/transactions.css";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
+import CustomDatePicker from "../components/common/CustomDatePicker";
 import SummaryCards from "../components/dashboard/SummaryCards";
 import useLanguage from "../hooks/useLanguage";
 import {
@@ -369,7 +371,7 @@ const handleCancelDelete = () => {
                                                     {t("transactions.transactionType")}
                                                 </label>
 
-                                                <select
+                                                <CustomSelect
                                                     id="transaction-type"
                                                     value={formData.type}
                                                     onChange={(event) =>
@@ -387,7 +389,7 @@ const handleCancelDelete = () => {
                                                     <option value="income">
                                                         {t("transactions.income")}
                                                     </option>
-                                                </select>
+                                                </CustomSelect>
                                             </div>
 
                                             {/* Category - Row 2, Column 1 */}
@@ -397,7 +399,7 @@ const handleCancelDelete = () => {
 
                                                 </label>
 
-                                                <select
+                                                <CustomSelect
                                                     id="transaction-category"
                                                     value={formData.categoryId}
                                                     onChange={(event) =>
@@ -425,7 +427,7 @@ const handleCancelDelete = () => {
                                                                 {category.name}
                                                             </option>
                                                         ))}
-                                                </select>
+                                                </CustomSelect>
                                             </div>
 
                                             {/* Payment Method - Row 1, Column 2 */}
@@ -434,7 +436,7 @@ const handleCancelDelete = () => {
                                                     {t("transactions.selectPaymentMethod")}
                                                 </label>
 
-                                                <select
+                                                <CustomSelect
                                                     id="transaction-payment-method"
                                                     value={formData.paymentMethodId}
                                                     onChange={(event) =>
@@ -456,7 +458,7 @@ const handleCancelDelete = () => {
                                                             {method.name}
                                                         </option>
                                                     ))}
-                                                </select>
+                                                </CustomSelect>
                                             </div>
 
                                             {/* Amount - Row 2, Column 2 */}
@@ -488,17 +490,16 @@ const handleCancelDelete = () => {
                                                     {t("transactions.date")}
                                                 </label>
 
-                                                <input
+                                                <CustomDatePicker
                                                     id="transaction-date"
-                                                    type="date"
                                                     value={formData.transactionDate}
+                                                    required
                                                     onChange={(event) =>
                                                         setFormData({
                                                             ...formData,
                                                             transactionDate: event.target.value,
                                                         })
                                                     }
-                                                    required
                                                 />
                                             </div>
 
@@ -560,28 +561,28 @@ const handleCancelDelete = () => {
                                     />
 
                                     {/* Start Date Filter */}
-                                    <input
-                                        type="date"
+                                    <CustomDatePicker
                                         className="transaction-filter-select"
                                         value={startDate}
+                                        placeholder={t("dashboard.from", "From")}
                                         onChange={(event) =>
                                             setStartDate(event.target.value)
                                         }
                                     />
 
                                     {/* End Date Filter */}
-                                    <input
-                                        type="date"
+                                    <CustomDatePicker
                                         className="transaction-filter-select"
                                         value={endDate}
                                         min={startDate || undefined}
+                                        placeholder={t("dashboard.to", "To")}
                                         onChange={(event) =>
                                             setEndDate(event.target.value)
                                         }
                                     />
 
                                     {/* Transaction Type Filter */}
-                                    <select
+                                    <CustomSelect
                                         className="transaction-filter-select"
                                         value={selectedType}
                                         onChange={(event) =>
@@ -591,10 +592,10 @@ const handleCancelDelete = () => {
                                         <option value="all">{t("transactions.allTypes")}</option>
                                         <option value="income">{t("transactions.income")}</option>
                                         <option value="expense">{t("transactions.expense")}</option>
-                                    </select>
+                                    </CustomSelect>
 
                                     {/* Category Filter */}
-                                    <select
+                                    <CustomSelect
                                         className="transaction-filter-select"
                                         value={selectedCategory}
                                         onChange={(event) =>
@@ -613,7 +614,7 @@ const handleCancelDelete = () => {
                                                 {category.name}
                                             </option>
                                         ))}
-                                    </select>
+                                    </CustomSelect>
                                 </div>
 
                                 {/* Transactions Table */}

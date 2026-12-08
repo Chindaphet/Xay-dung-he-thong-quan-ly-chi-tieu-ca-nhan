@@ -360,6 +360,22 @@ BEGIN
     VALUES (NEW.id)
     ON CONFLICT (user_id) DO NOTHING;
 
+    INSERT INTO public.categories (user_id, name, type, color, icon, is_default)
+    VALUES
+        (NEW.id, 'Salary', 'income', '#24a77a', 'wallet', true),
+        (NEW.id, 'Food & Dining', 'expense', '#e45d76', 'utensils', true),
+        (NEW.id, 'Transportation', 'expense', '#3b82f6', 'car', true),
+        (NEW.id, 'Bills & Utilities', 'expense', '#e7a23b', 'zap', true),
+        (NEW.id, 'Shopping', 'expense', '#7652d5', 'shopping-bag', true)
+    ON CONFLICT (user_id, name, type) DO NOTHING;
+
+    INSERT INTO public.payment_methods (user_id, name, type)
+    VALUES
+        (NEW.id, 'Cash', 'cash'),
+        (NEW.id, 'Bank Transfer', 'bank_transfer'),
+        (NEW.id, 'E-Wallet', 'e_wallet')
+    ON CONFLICT (user_id, name) DO NOTHING;
+
     RETURN NEW;
 END;
 $$;
@@ -432,31 +448,124 @@ CREATE POLICY "achievements_select_authenticated" ON public.achievements FOR SEL
 DROP POLICY IF EXISTS "challenges_select_authenticated" ON public.challenges;
 CREATE POLICY "challenges_select_authenticated" ON public.challenges FOR SELECT TO authenticated USING (true);
 
--- User Gamification
+-- User Gamification (Read-only for clients to prevent tampering)
 DROP POLICY IF EXISTS "user_gamification_all_own" ON public.user_gamification;
-CREATE POLICY "user_gamification_all_own" ON public.user_gamification FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "user_gamification_select_own" ON public.user_gamification;
+CREATE POLICY "user_gamification_select_own" ON public.user_gamification FOR SELECT USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "user_achievements_all_own" ON public.user_achievements;
-CREATE POLICY "user_achievements_all_own" ON public.user_achievements FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "user_achievements_select_own" ON public.user_achievements;
+CREATE POLICY "user_achievements_select_own" ON public.user_achievements FOR SELECT USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "user_challenges_all_own" ON public.user_challenges;
-CREATE POLICY "user_challenges_all_own" ON public.user_challenges FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "user_challenges_select_own" ON public.user_challenges;
+CREATE POLICY "user_challenges_select_own" ON public.user_challenges FOR SELECT USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "user_challenge_events_all_own" ON public.user_challenge_events;
-CREATE POLICY "user_challenge_events_all_own" ON public.user_challenge_events FOR ALL
+DROP POLICY IF EXISTS "user_challenge_events_select_own" ON public.user_challenge_events;
+CREATE POLICY "user_challenge_events_select_own" ON public.user_challenge_events FOR SELECT
 USING (EXISTS (
-    SELECT 1 FROM public.user_challenges uc
-    WHERE uc.user_challenge_id = user_challenge_events.user_challenge_id
-      AND uc.user_id = auth.uid()
-))
-WITH CHECK (EXISTS (
     SELECT 1 FROM public.user_challenges uc
     WHERE uc.user_challenge_id = user_challenge_events.user_challenge_id
       AND uc.user_id = auth.uid()
 ));
 
 DROP POLICY IF EXISTS "gamification_events_all_own" ON public.gamification_events;
-CREATE POLICY "gamification_events_all_own" ON public.gamification_events FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "gamification_events_select_own" ON public.gamification_events;
+CREATE POLICY "gamification_events_select_own" ON public.gamification_events FOR SELECT USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "gamification_point_logs_all_own" ON public.gamification_point_logs;
-CREATE POLICY "gamification_point_logs_all_own" ON public.gamification_point_logs FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "gamification_point_logs_select_own" ON public.gamification_point_logs;
+CREATE POLICY "gamification_point_logs_select_own" ON public.gamification_point_logs FOR SELECT USING (auth.uid() = user_id);
+
+-- ----------------------------------------------------------------------------
+-- 12. RPC FUNCTIONS (Username Login & Recurring Auto-Processor)
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_email_by_username(p_username text)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    found_email text;
+BEGIN
+    SELECT email INTO found_email
+    FROM public.users
+    WHERE lower(username) = lower(trim(p_username))
+    LIMIT 1;
+    RETURN found_email;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_email_by_username(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_email_by_username(text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.process_due_recurring_transactions()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_user_id uuid := auth.uid();
+    rec record;
+    v_next_date date;
+    v_inserted integer := 0;
+BEGIN
+    IF v_user_id IS NULL THEN
+        RETURN 0;
+    END IF;
+
+    FOR rec IN
+        SELECT *
+        FROM public.recurring_transactions
+        WHERE user_id = v_user_id
+          AND is_active = true
+          AND next_due_date <= CURRENT_DATE
+    LOOP
+        v_next_date := rec.next_due_date;
+
+        WHILE v_next_date <= CURRENT_DATE AND (rec.end_date IS NULL OR v_next_date <= rec.end_date) LOOP
+            INSERT INTO public.transactions (
+                user_id, category_id, payment_method_id, type, amount, description,
+                transaction_date, recurring_id, recurring_occurrence_date
+            ) VALUES (
+                rec.user_id, rec.category_id, rec.payment_method_id, rec.type, rec.amount, rec.description,
+                v_next_date, rec.recurring_id, v_next_date
+            )
+            ON CONFLICT (recurring_id, recurring_occurrence_date) DO NOTHING;
+
+            IF FOUND THEN
+                v_inserted := v_inserted + 1;
+            END IF;
+
+            IF rec.frequency = 'daily' THEN
+                v_next_date := (v_next_date + INTERVAL '1 day')::date;
+            ELSIF rec.frequency = 'weekly' THEN
+                v_next_date := (v_next_date + INTERVAL '7 days')::date;
+            ELSIF rec.frequency = 'monthly' THEN
+                v_next_date := (v_next_date + INTERVAL '1 month')::date;
+            ELSIF rec.frequency = 'yearly' THEN
+                v_next_date := (v_next_date + INTERVAL '1 year')::date;
+            ELSE
+                EXIT;
+            END IF;
+        END LOOP;
+
+        UPDATE public.recurring_transactions
+        SET
+            next_due_date = v_next_date,
+            is_active = CASE
+                WHEN rec.end_date IS NOT NULL AND v_next_date > rec.end_date THEN false
+                ELSE is_active
+            END
+        WHERE recurring_id = rec.recurring_id;
+    END LOOP;
+
+    RETURN v_inserted;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.process_due_recurring_transactions() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.process_due_recurring_transactions() TO authenticated;

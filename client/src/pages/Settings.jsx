@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
 import Header from "../components/layout/Header";
+import CustomSelect from "../components/common/CustomSelect";
 import supportedLanguages from "../locales/languages";
 import { useTheme } from "../contexts/ThemeContext";
 import {
@@ -307,7 +308,7 @@ function Settings({
                                     {t("settings.theme")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="theme"
                                     name="theme"
                                     value={theme}
@@ -319,7 +320,7 @@ function Settings({
                                     <option value="dark">
                                         {t("settings.dark")}
                                     </option>
-                                </select>
+                                </CustomSelect>
                             </div>
                         </section>
 
@@ -336,7 +337,7 @@ function Settings({
                                     {t("settings.currency")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="currency"
                                     name="currency"
                                     value={formData.currency}
@@ -345,7 +346,7 @@ function Settings({
                                     <option value="VND">VND</option>
                                     <option value="USD">USD</option>
                                     <option value="THB">THB</option>
-                                </select>
+                                </CustomSelect>
                             </div>
 
                             <div className="settings-field">
@@ -353,7 +354,7 @@ function Settings({
                                     {t("settings.numberFormat")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="numberFormat"
                                     name="numberFormat"
                                     value={formData.numberFormat}
@@ -365,7 +366,7 @@ function Settings({
                                     <option value="en-US">
                                         {t("settings.usFormat")}
                                     </option>
-                                </select>
+                                </CustomSelect>
                             </div>
                         </section>
 
@@ -382,7 +383,7 @@ function Settings({
                                     {t("settings.displayLanguage")}
                                 </label>
 
-                                <select
+                                <CustomSelect
                                     id="language"
                                     value={language}
                                     onChange={handleLanguageChange}
@@ -395,7 +396,7 @@ function Settings({
                                             {item.nativeName}
                                         </option>
                                     ))}
-                                </select>
+                                </CustomSelect>
                             </div>
                         </section>
                         <section className="settings-section">
