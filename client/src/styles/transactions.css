@@ -6,7 +6,7 @@
     min-width: 0;
     padding: 22px;
 
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -68,7 +68,7 @@
     padding: 0 12px;
 
     color: var(--text-primary);
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
     outline: none;
@@ -228,7 +228,7 @@
     padding: 22px;
     margin-bottom: 22px;
 
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow);
@@ -341,7 +341,7 @@
 .transaction-form .form-group input:focus,
 .transaction-form .form-group select:focus,
 .transaction-form .form-group textarea:focus {
-    background: #ffffff;
+    background: var(--surface);
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(118, 82, 213, 0.10);
 }
@@ -370,7 +370,7 @@
 
 .cancel-transaction-button {
     color: var(--text-secondary);
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
 }
 
@@ -447,7 +447,7 @@
     padding: 0;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--surface);
     color: #475569;
     cursor: pointer;
     font-size: 16px;
@@ -483,7 +483,7 @@
     width: 100%;
     max-width: 420px;
     padding: 28px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid #eee8ff;
     border-radius: 16px;
     box-shadow: 0 20px 60px rgba(30, 20, 60, 0.2);
@@ -536,7 +536,7 @@
 
 .cancel-delete-button {
     border: 1px solid #e5e1ed;
-    background: #ffffff;
+    background: var(--surface);
     color: #625b70;
 }
 

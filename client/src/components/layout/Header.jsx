@@ -130,22 +130,21 @@ function Header({
     };
 
     const handleThemeToggle = async () => {
-    const nextTheme = theme === "light" ? "dark" : "light";
-
-    try {
-        const result = await getSettings();
-        const settings = result.data.settings;
-
-        await updateSettings({
-            theme: nextTheme,
-            currency: settings.currency,
-            numberFormat: settings.number_format,
-        });
-
+        const nextTheme = theme === "light" ? "dark" : "light";
         setTheme(nextTheme);
-    } catch (error) {
-        console.error("Failed to update theme:", error);
-    }
+
+        try {
+            const result = await getSettings();
+            const settings = result?.data?.settings;
+
+            await updateSettings({
+                theme: nextTheme,
+                currency: settings?.currency || "VND",
+                numberFormat: settings?.number_format || "vi-VN",
+            });
+        } catch (error) {
+            console.error("Failed to update theme:", error);
+        }
     };
 
     const handleMarkAsRead = (notificationId) => {
