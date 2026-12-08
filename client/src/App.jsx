@@ -13,6 +13,7 @@ import {
 } from "./services/auth";
 
 import { useTheme } from "./contexts/ThemeContext";
+import { getSettings } from "./services/api";
 import Sidebar from "./components/layout/Sidebar";
 import "./App.css";
 
@@ -172,6 +173,7 @@ function AuthLanguageSwitcher({ language, changeLanguage, t }) {
 
 function App() {
     const { language, changeLanguage, t } = useLanguage();
+    const { setTheme } = useTheme();
     const [user, setUser] = useState(null);
     const [activePage, setActivePage] = useState("dashboard");
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -268,6 +270,26 @@ function App() {
             subscription?.unsubscribe();
         };
     }, []);
+
+    // Sync saved theme from Supabase settings when user is authenticated
+    useEffect(() => {
+        if (!user) return undefined;
+        let cancelled = false;
+
+        getSettings()
+            .then((result) => {
+                if (cancelled) return;
+                const savedTheme = result?.data?.settings?.theme;
+                if (savedTheme === "dark" || savedTheme === "light") {
+                    setTheme(savedTheme);
+                }
+            })
+            .catch(() => {});
+
+        return () => {
+            cancelled = true;
+        };
+    }, [user, setTheme]);
 
     // Handle Google OAuth login
     const handleGoogleLogin = async () => {
