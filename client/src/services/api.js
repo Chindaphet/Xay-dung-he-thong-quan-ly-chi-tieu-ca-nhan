@@ -26,6 +26,16 @@ const toNum = (val) => {
     return Number.isFinite(n) ? n : 0;
 };
 
+const toUuidOrNull = (val) => {
+    const s = String(val ?? "").trim();
+    return s.length > 0 ? s : null;
+};
+
+const toDateOrNull = (val) => {
+    const s = String(val ?? "").trim();
+    return s.length > 0 ? s : null;
+};
+
 const getMonthRange = (monthStr) => {
     const [year, month] = monthStr.slice(0, 7).split("-").map(Number);
     const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
@@ -182,7 +192,10 @@ export const getTransactions = async () => {
                 .order("created_at", { ascending: false }),
         "Failed to load transactions."
     );
-    return { success: true, data: data.map(mapTransactionRow) };
+    return {
+        success: true,
+        data: { transactions: data.map(mapTransactionRow) },
+    };
 };
 
 export const getTransactionById = async (transactionId) => {
@@ -203,21 +216,30 @@ export const getTransactionById = async (transactionId) => {
 
 export const createTransaction = async (transactionData) => {
     const userId = await getAuthUserId();
+    const categoryId = toUuidOrNull(
+        transactionData.category_id ?? transactionData.categoryId
+    );
+    if (!categoryId) {
+        const err = new Error("Please select a category.");
+        err.status = 400;
+        throw err;
+    }
+
     const payload = {
         user_id: userId,
-        category_id:
-            transactionData.category_id ?? transactionData.categoryId,
-        payment_method_id:
+        category_id: categoryId,
+        payment_method_id: toUuidOrNull(
             transactionData.payment_method_id ??
-            transactionData.paymentMethodId ??
-            null,
+                transactionData.paymentMethodId
+        ),
         type: transactionData.type,
         amount: Number(transactionData.amount),
         description: transactionData.description || null,
         transaction_date:
-            transactionData.transaction_date ??
-            transactionData.transactionDate ??
-            new Date().toISOString().slice(0, 10),
+            toDateOrNull(
+                transactionData.transaction_date ??
+                    transactionData.transactionDate
+            ) || new Date().toISOString().slice(0, 10),
     };
 
     const { data, error } = await supabase
@@ -239,17 +261,24 @@ export const updateTransaction = async (transactionId, transactionData) => {
         transactionData.category_id !== undefined ||
         transactionData.categoryId !== undefined
     ) {
-        updates.category_id =
-            transactionData.category_id ?? transactionData.categoryId;
+        const categoryId = toUuidOrNull(
+            transactionData.category_id ?? transactionData.categoryId
+        );
+        if (!categoryId) {
+            const err = new Error("Please select a category.");
+            err.status = 400;
+            throw err;
+        }
+        updates.category_id = categoryId;
     }
     if (
         transactionData.payment_method_id !== undefined ||
         transactionData.paymentMethodId !== undefined
     ) {
-        updates.payment_method_id =
+        updates.payment_method_id = toUuidOrNull(
             transactionData.payment_method_id ??
-            transactionData.paymentMethodId ??
-            null;
+                transactionData.paymentMethodId
+        );
     }
     if (transactionData.type !== undefined) updates.type = transactionData.type;
     if (transactionData.amount !== undefined)
@@ -709,30 +738,40 @@ export const getRecurringById = async (recurringId) => {
 
 export const createRecurring = async (recurringData) => {
     const userId = await getAuthUserId();
+    const categoryId = toUuidOrNull(
+        recurringData.category_id ?? recurringData.categoryId
+    );
+    if (!categoryId) {
+        const err = new Error("Please select a category.");
+        err.status = 400;
+        throw err;
+    }
+
     const startDate =
-        recurringData.start_date ??
-        recurringData.startDate ??
+        toDateOrNull(recurringData.start_date ?? recurringData.startDate) ||
         new Date().toISOString().slice(0, 10);
 
     const { data, error } = await supabase
         .from("recurring_transactions")
         .insert({
             user_id: userId,
-            category_id: recurringData.category_id ?? recurringData.categoryId,
-            payment_method_id:
+            category_id: categoryId,
+            payment_method_id: toUuidOrNull(
                 recurringData.payment_method_id ??
-                recurringData.paymentMethodId ??
-                null,
+                    recurringData.paymentMethodId
+            ),
             type: recurringData.type,
             amount: Number(recurringData.amount),
             description: recurringData.description || null,
             frequency: recurringData.frequency,
             start_date: startDate,
-            end_date: recurringData.end_date ?? recurringData.endDate ?? null,
+            end_date: toDateOrNull(
+                recurringData.end_date ?? recurringData.endDate
+            ),
             next_due_date:
-                recurringData.next_due_date ??
-                recurringData.nextDueDate ??
-                startDate,
+                toDateOrNull(
+                    recurringData.next_due_date ?? recurringData.nextDueDate
+                ) || startDate,
         })
         .select("*")
         .single();
@@ -748,17 +787,23 @@ export const updateRecurring = async (recurringId, recurringData) => {
         recurringData.category_id !== undefined ||
         recurringData.categoryId !== undefined
     ) {
-        updates.category_id =
-            recurringData.category_id ?? recurringData.categoryId;
+        const categoryId = toUuidOrNull(
+            recurringData.category_id ?? recurringData.categoryId
+        );
+        if (!categoryId) {
+            const err = new Error("Please select a category.");
+            err.status = 400;
+            throw err;
+        }
+        updates.category_id = categoryId;
     }
     if (
         recurringData.payment_method_id !== undefined ||
         recurringData.paymentMethodId !== undefined
     ) {
-        updates.payment_method_id =
-            recurringData.payment_method_id ??
-            recurringData.paymentMethodId ??
-            null;
+        updates.payment_method_id = toUuidOrNull(
+            recurringData.payment_method_id ?? recurringData.paymentMethodId
+        );
     }
     if (recurringData.type !== undefined) updates.type = recurringData.type;
     if (recurringData.amount !== undefined)
@@ -771,22 +816,25 @@ export const updateRecurring = async (recurringId, recurringData) => {
         recurringData.start_date !== undefined ||
         recurringData.startDate !== undefined
     ) {
-        updates.start_date =
-            recurringData.start_date ?? recurringData.startDate;
+        updates.start_date = toDateOrNull(
+            recurringData.start_date ?? recurringData.startDate
+        );
     }
     if (
         recurringData.end_date !== undefined ||
         recurringData.endDate !== undefined
     ) {
-        updates.end_date =
-            recurringData.end_date ?? recurringData.endDate ?? null;
+        updates.end_date = toDateOrNull(
+            recurringData.end_date ?? recurringData.endDate
+        );
     }
     if (
         recurringData.next_due_date !== undefined ||
         recurringData.nextDueDate !== undefined
     ) {
-        updates.next_due_date =
-            recurringData.next_due_date ?? recurringData.nextDueDate;
+        updates.next_due_date = toDateOrNull(
+            recurringData.next_due_date ?? recurringData.nextDueDate
+        );
     }
 
     const { data, error } = await supabase

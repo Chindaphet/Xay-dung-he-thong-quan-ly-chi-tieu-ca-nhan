@@ -114,8 +114,8 @@
 }
 
 .recurring-summary-icon.active {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--tint-success);
+    color: var(--success);
 }
 
 .recurring-summary-icon.inactive {
