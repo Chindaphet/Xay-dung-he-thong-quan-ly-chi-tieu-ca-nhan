@@ -86,13 +86,13 @@
 
 .settings-message.error {
     color: #c43e57;
-    background: #fff0f2;
+    background: var(--tint-danger);
     border: 1px solid #ffd5dc;
 }
 
 .settings-message.success {
     color: #16845f;
-    background: #eaf8f2;
+    background: var(--tint-success);
     border: 1px solid #c8eddd;
 }
 

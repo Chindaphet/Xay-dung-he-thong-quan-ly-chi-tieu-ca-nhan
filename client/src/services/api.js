@@ -34,25 +34,48 @@ const getMonthRange = (monthStr) => {
     return { startDate, endDate, budgetMonth: startDate };
 };
 
+const PAGE_SIZE = 1000;
+
+const fetchAllRows = async (buildQuery, fallbackMessage) => {
+    const allRows = [];
+    let from = 0;
+
+    while (true) {
+        const { data, error } = await buildQuery().range(
+            from,
+            from + PAGE_SIZE - 1
+        );
+        if (error) throwSupabaseError(error, fallbackMessage);
+        const batch = data || [];
+        allRows.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+    }
+
+    return allRows;
+};
+
 // ========================================
 // DASHBOARD API
 // ========================================
 export const getDashboardOverview = async (startDate, endDate) => {
     const userId = await getAuthUserId();
 
-    const { data: rows, error } = await supabase
-        .from("transactions")
-        .select(
-            "transactions_id, category_id, payment_method_id, type, amount, description, transaction_date, created_at, categories(name, color, icon), payment_methods(name, type)"
-        )
-        .eq("user_id", userId)
-        .is("deleted_at", null)
-        .gte("transaction_date", startDate)
-        .lte("transaction_date", endDate)
-        .order("transaction_date", { ascending: false })
-        .order("created_at", { ascending: false });
-
-    if (error) throwSupabaseError(error, "Failed to load dashboard overview.");
+    const rows = await fetchAllRows(
+        () =>
+            supabase
+                .from("transactions")
+                .select(
+                    "transactions_id, category_id, payment_method_id, type, amount, description, transaction_date, created_at, categories(name, color, icon), payment_methods(name, type)"
+                )
+                .eq("user_id", userId)
+                .is("deleted_at", null)
+                .gte("transaction_date", startDate)
+                .lte("transaction_date", endDate)
+                .order("transaction_date", { ascending: false })
+                .order("created_at", { ascending: false }),
+        "Failed to load dashboard overview."
+    );
 
     let totalIncome = 0;
     let totalExpenses = 0;
@@ -146,18 +169,20 @@ const mapTransactionRow = (row) => ({
 
 export const getTransactions = async () => {
     const userId = await getAuthUserId();
-    const { data, error } = await supabase
-        .from("transactions")
-        .select(
-            "*, categories(name, color, icon), payment_methods(name, type)"
-        )
-        .eq("user_id", userId)
-        .is("deleted_at", null)
-        .order("transaction_date", { ascending: false })
-        .order("created_at", { ascending: false });
-
-    if (error) throwSupabaseError(error, "Failed to load transactions.");
-    return { success: true, data: (data || []).map(mapTransactionRow) };
+    const data = await fetchAllRows(
+        () =>
+            supabase
+                .from("transactions")
+                .select(
+                    "*, categories(name, color, icon), payment_methods(name, type)"
+                )
+                .eq("user_id", userId)
+                .is("deleted_at", null)
+                .order("transaction_date", { ascending: false })
+                .order("created_at", { ascending: false }),
+        "Failed to load transactions."
+    );
+    return { success: true, data: data.map(mapTransactionRow) };
 };
 
 export const getTransactionById = async (transactionId) => {
@@ -345,7 +370,16 @@ export const deleteCategory = async (categoryId) => {
         .eq("user_id", userId)
         .eq("category_id", categoryId);
 
-    if (error) throwSupabaseError(error, "Failed to delete category.");
+    if (error) {
+        if (error.code === "23503") {
+            const fkError = new Error(
+                "Cannot delete this category because it is used by existing transactions or budgets. Deactivate it instead."
+            );
+            fkError.status = 409;
+            throw fkError;
+        }
+        throwSupabaseError(error, "Failed to delete category.");
+    }
     return { success: true };
 };
 
@@ -455,25 +489,27 @@ export const getBudgetOverview = async (month) => {
         };
     }
 
-    const [{ data: catBudgets, error: cbError }, { data: expenses, error: expError }] =
-        await Promise.all([
-            supabase
-                .from("budget_categories")
-                .select("*, categories(name, color, icon, is_active)")
-                .eq("budget_id", budget.budget_id)
-                .eq("user_id", userId),
-            supabase
-                .from("transactions")
-                .select("category_id, amount")
-                .eq("user_id", userId)
-                .eq("type", "expense")
-                .is("deleted_at", null)
-                .gte("transaction_date", startDate)
-                .lte("transaction_date", endDate),
-        ]);
+    const [{ data: catBudgets, error: cbError }, expenses] = await Promise.all([
+        supabase
+            .from("budget_categories")
+            .select("*, categories(name, color, icon, is_active)")
+            .eq("budget_id", budget.budget_id)
+            .eq("user_id", userId),
+        fetchAllRows(
+            () =>
+                supabase
+                    .from("transactions")
+                    .select("category_id, amount")
+                    .eq("user_id", userId)
+                    .eq("type", "expense")
+                    .is("deleted_at", null)
+                    .gte("transaction_date", startDate)
+                    .lte("transaction_date", endDate),
+            "Failed to load expenses."
+        ),
+    ]);
 
     if (cbError) throwSupabaseError(cbError, "Failed to load category budgets.");
-    if (expError) throwSupabaseError(expError, "Failed to load expenses.");
 
     let totalSpent = 0;
     const spentByCategory = new Map();
@@ -638,6 +674,12 @@ const mapRecurringRow = (row) => ({
 
 export const getRecurring = async () => {
     const userId = await getAuthUserId();
+    try {
+        await supabase.rpc("process_due_recurring_transactions");
+    } catch {
+        // Ignore if RPC is not installed yet
+    }
+
     const { data, error } = await supabase
         .from("recurring_transactions")
         .select(
@@ -793,26 +835,32 @@ export const getSmartAnalysis = async (startDate, endDate) => {
     const previousStartDate = previousStart.toISOString().slice(0, 10);
     const previousEndDate = previousEnd.toISOString().slice(0, 10);
 
-    const [{ data: currentRows, error: curErr }, { data: prevRows, error: prevErr }] =
-        await Promise.all([
-            supabase
-                .from("transactions")
-                .select("type, amount, category_id, transaction_date, categories(name, color, icon)")
-                .eq("user_id", userId)
-                .is("deleted_at", null)
-                .gte("transaction_date", startDate)
-                .lte("transaction_date", endDate),
-            supabase
-                .from("transactions")
-                .select("type, amount")
-                .eq("user_id", userId)
-                .is("deleted_at", null)
-                .gte("transaction_date", previousStartDate)
-                .lte("transaction_date", previousEndDate),
-        ]);
-
-    if (curErr) throwSupabaseError(curErr, "Failed to load smart analysis.");
-    if (prevErr) throwSupabaseError(prevErr, "Failed to load previous period.");
+    const [currentRows, prevRows] = await Promise.all([
+        fetchAllRows(
+            () =>
+                supabase
+                    .from("transactions")
+                    .select(
+                        "type, amount, category_id, transaction_date, categories(name, color, icon)"
+                    )
+                    .eq("user_id", userId)
+                    .is("deleted_at", null)
+                    .gte("transaction_date", startDate)
+                    .lte("transaction_date", endDate),
+            "Failed to load smart analysis."
+        ),
+        fetchAllRows(
+            () =>
+                supabase
+                    .from("transactions")
+                    .select("type, amount")
+                    .eq("user_id", userId)
+                    .is("deleted_at", null)
+                    .gte("transaction_date", previousStartDate)
+                    .lte("transaction_date", previousEndDate),
+            "Failed to load previous period."
+        ),
+    ]);
 
     let totalIncome = 0;
     let totalExpenses = 0;
@@ -1024,32 +1072,32 @@ export const runSimulator = async (simulationData) => {
 
     const { startDate, endDate, budgetMonth } = getMonthRange(month);
 
-    const [
-        { data: txRows, error: txErr },
-        { data: catRows, error: catErr },
-        { data: budgetRow },
-    ] = await Promise.all([
-        supabase
-            .from("transactions")
-            .select("type, amount, category_id")
-            .eq("user_id", userId)
-            .is("deleted_at", null)
-            .gte("transaction_date", startDate)
-            .lte("transaction_date", endDate),
-        supabase
-            .from("categories")
-            .select("category_id, name, type")
-            .eq("user_id", userId)
-            .eq("is_active", true),
-        supabase
-            .from("budgets")
-            .select("budget_id, total_amount")
-            .eq("user_id", userId)
-            .eq("budget_month", budgetMonth)
-            .maybeSingle(),
-    ]);
+    const [txRows, { data: catRows, error: catErr }, { data: budgetRow }] =
+        await Promise.all([
+            fetchAllRows(
+                () =>
+                    supabase
+                        .from("transactions")
+                        .select("type, amount, category_id")
+                        .eq("user_id", userId)
+                        .is("deleted_at", null)
+                        .gte("transaction_date", startDate)
+                        .lte("transaction_date", endDate),
+                "Failed to load transactions."
+            ),
+            supabase
+                .from("categories")
+                .select("category_id, name, type")
+                .eq("user_id", userId)
+                .eq("is_active", true),
+            supabase
+                .from("budgets")
+                .select("budget_id, total_amount")
+                .eq("user_id", userId)
+                .eq("budget_month", budgetMonth)
+                .maybeSingle(),
+        ]);
 
-    if (txErr) throwSupabaseError(txErr, "Failed to load transactions.");
     if (catErr) throwSupabaseError(catErr, "Failed to load categories.");
 
     let totalIncome = 0;
