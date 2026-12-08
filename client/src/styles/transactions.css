@@ -108,7 +108,7 @@
 .transactions-content .transactions-table th {
     padding: 14px;
     color: var(--text-secondary);
-    background: #faf9fd;
+    background: var(--surface-muted);
     border-bottom: 1px solid var(--border);
     font-size: 11px;
     font-weight: 700;
@@ -127,7 +127,7 @@
 }
 
 .transactions-content .transactions-table tbody tr:hover:not(:has(.transactions-empty)) {
-    background: #faf9fd;
+    background: var(--surface-muted);
 }
 
 /* Empty State */
@@ -252,7 +252,7 @@
 .transaction-form-header button {
     padding: 8px 13px;
     color: var(--text-secondary);
-    background: #f8f7fc;
+    background: var(--background);
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 12px;
@@ -317,7 +317,7 @@
     padding: 11px 13px;
 
     color: var(--text-primary);
-    background: #faf9fd;
+    background: var(--surface-muted);
     border: 1px solid #e8e3f1;
     border-radius: 9px;
     outline: none;
@@ -455,13 +455,13 @@
 }
 
 .edit-icon-button:hover {
-    background: #f1edff;
+    background: var(--tint-primary);
     border-color: #8b5cf6;
     color: #6d28d9;
 }
 
 .delete-icon-button:hover {
-    background: #fff1f2;
+    background: var(--tint-danger);
     border-color: #fda4af;
     color: #e11d48;
 }
@@ -498,7 +498,7 @@
     height: 56px;
     margin: 0 auto 16px;
     border-radius: 50%;
-    background: #fff1f2;
+    background: var(--tint-danger);
     font-size: 25px;
 }
 
@@ -541,7 +541,7 @@
 }
 
 .cancel-delete-button:hover {
-    background: #f7f5fa;
+    background: var(--surface-muted);
 }
 
 .confirm-delete-button {
