@@ -569,3 +569,35 @@ $$;
 
 REVOKE ALL ON FUNCTION public.process_due_recurring_transactions() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.process_due_recurring_transactions() TO authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- 13. SUPPORT TICKETS (Help Center)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.support_tickets (
+    ticket_id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+    topic character varying(30) DEFAULT 'general' NOT NULL,
+    subject character varying(120) NOT NULL,
+    message text NOT NULL,
+    status character varying(20) DEFAULT 'open' NOT NULL,
+    admin_reply text,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT ck_support_ticket_status CHECK (status IN ('open', 'in_progress', 'resolved'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON public.support_tickets (user_id, created_at DESC);
+
+ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "support_tickets_all_own" ON public.support_tickets;
+DROP POLICY IF EXISTS "support_tickets_select_own" ON public.support_tickets;
+DROP POLICY IF EXISTS "support_tickets_insert_own" ON public.support_tickets;
+
+CREATE POLICY "support_tickets_select_own"
+    ON public.support_tickets FOR SELECT
+    USING (auth.uid() = user_id);
+
+CREATE POLICY "support_tickets_insert_own"
+    ON public.support_tickets FOR INSERT
+    WITH CHECK (auth.uid() = user_id);
