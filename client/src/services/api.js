@@ -1332,3 +1332,71 @@ export const changePassword = async (passwordData) => {
     if (error) throwSupabaseError(error, "Failed to change password.");
     return { success: true };
 };
+
+
+// ========================================
+// SUPPORT TICKETS API (Help Center)
+// ========================================
+const LOCAL_TICKETS_KEY = "devo-support-tickets";
+
+const readLocalTickets = () => {
+    try {
+        const raw = localStorage.getItem(LOCAL_TICKETS_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch {
+        return [];
+    }
+};
+
+export const getSupportTickets = async () => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("support_tickets")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(5);
+
+    if (error) {
+        return { success: true, data: readLocalTickets().slice(0, 5) };
+    }
+
+    return { success: true, data: data || [] };
+};
+
+export const createSupportTicket = async ({ topic, subject, message }) => {
+    const userId = await getAuthUserId();
+    const payload = {
+        user_id: userId,
+        topic: String(topic || "general"),
+        subject: String(subject || "").trim(),
+        message: String(message || "").trim(),
+        status: "open",
+    };
+
+    const { data, error } = await supabase
+        .from("support_tickets")
+        .insert(payload)
+        .select("*")
+        .single();
+
+    if (error) {
+        const localTicket = {
+            ...payload,
+            ticket_id: `local-${Date.now()}`,
+            created_at: new Date().toISOString(),
+        };
+        try {
+            const existing = readLocalTickets();
+            localStorage.setItem(
+                LOCAL_TICKETS_KEY,
+                JSON.stringify([localTicket, ...existing].slice(0, 10))
+            );
+        } catch {
+            // ignore storage errors
+        }
+        return { success: true, data: localTicket, storedInCloud: false };
+    }
+
+    return { success: true, data, storedInCloud: true };
+};
