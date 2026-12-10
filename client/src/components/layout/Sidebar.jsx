@@ -11,6 +11,7 @@ import {
     UserRound,
     Settings,
     CircleHelp,
+    ChevronRight,
     LogOut,
 } from "lucide-react";
 import useLanguage from "../../hooks/useLanguage";
@@ -129,7 +130,15 @@ function Sidebar({
                 </nav>
 
                 <div className="sidebar-bottom">
-                    <div className="sidebar-help">
+                    <button
+                        type="button"
+                        className={`sidebar-help ${
+                            activePage === "help" ? "active" : ""
+                        }`}
+                        aria-current={activePage === "help" ? "page" : undefined}
+                        onClick={() => handleNavigate("help")}
+                        tabIndex={isOpen ? 0 : -1}
+                    >
                         <div className="help-icon">
                             <CircleHelp size={19} strokeWidth={1.8} aria-hidden="true" />
                         </div>
@@ -138,7 +147,13 @@ function Sidebar({
                             <strong>{t("sidebar.needHelp")}</strong>
                             <p>{t("sidebar.helpDescription")}</p>
                         </div>
-                    </div>
+
+                        <ChevronRight
+                            size={16}
+                            className="sidebar-help-arrow"
+                            aria-hidden="true"
+                        />
+                    </button>
 
                     <button
                         type="button"

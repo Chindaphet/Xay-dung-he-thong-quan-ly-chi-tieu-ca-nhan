@@ -1,0 +1,686 @@
+/* ========================================
+   HELP CENTER PAGE (UI/UX Pro Max)
+   ======================================== */
+
+.help-center-content {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Hero Banner */
+.help-hero {
+    position: relative;
+    padding: 32px 28px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background:
+        radial-gradient(circle at top right, rgba(118, 82, 213, 0.16), transparent 52%),
+        var(--surface);
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+.help-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    margin-bottom: 12px;
+    border-radius: 999px;
+    background: var(--tint-primary);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+:root[data-theme="dark"] .help-hero-badge {
+    color: #c7b4ff;
+}
+
+.help-hero h2 {
+    margin: 0 0 8px;
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.help-hero > p {
+    max-width: 560px;
+    margin: 0 auto 20px;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+/* Search Box */
+.help-search-box {
+    position: relative;
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+}
+
+.help-search-icon {
+    position: absolute;
+    left: 15px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.help-search-box input {
+    width: 100%;
+    height: 46px;
+    padding: 0 42px 0 44px;
+    border-radius: 13px;
+    border: 1.5px solid var(--border);
+    background: var(--background);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.help-search-box input:focus {
+    border-color: var(--primary);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.help-search-clear {
+    position: absolute;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.help-search-clear:hover {
+    background: var(--surface-muted);
+    color: var(--text-primary);
+}
+
+/* Section Headers & Cards */
+.help-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.help-card {
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.help-section-heading h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.help-section-heading p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+}
+
+.help-section-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary);
+}
+
+:root[data-theme="dark"] .help-section-title-row {
+    color: #c7b4ff;
+}
+
+/* Quick Start Guides */
+.help-guides-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.help-guide-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 15px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.help-guide-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+    box-shadow: 0 10px 26px rgba(118, 82, 213, 0.12);
+}
+
+.help-guide-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.help-guide-icon.tint-primary {
+    background: var(--tint-primary);
+    color: var(--primary);
+}
+
+.help-guide-icon.tint-success {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+.help-guide-icon.tint-info {
+    background: var(--tint-info);
+    color: #6366f1;
+}
+
+.help-guide-icon.tint-warning {
+    background: var(--tint-warning);
+    color: var(--warning);
+}
+
+.help-guide-body {
+    flex: 1;
+}
+
+.help-guide-body h4 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.help-guide-body p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.help-guide-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+:root[data-theme="dark"] .help-guide-link {
+    color: #c7b4ff;
+}
+
+.help-guide-card:hover .help-guide-link svg {
+    transform: translateX(3px);
+}
+
+.help-guide-link svg {
+    transition: transform 0.18s ease;
+}
+
+/* FAQ Accordion */
+.help-faq-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.help-category-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.help-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.help-pill:hover {
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.help-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.help-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.help-faq-item {
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--background);
+    overflow: hidden;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.help-faq-item.open {
+    border-color: rgba(118, 82, 213, 0.5);
+    background: var(--surface);
+}
+
+.help-faq-trigger {
+    width: 100%;
+    padding: 15px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.help-faq-chevron {
+    flex-shrink: 0;
+    color: var(--primary);
+    transition: transform 0.2s ease;
+}
+
+.help-faq-item.open .help-faq-chevron {
+    transform: rotate(180deg);
+}
+
+.help-faq-answer {
+    padding: 0 16px 16px;
+    border-top: 1px dashed var(--border);
+}
+
+.help-faq-answer p {
+    margin: 12px 0 0;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+.help-empty-state {
+    padding: 32px 16px;
+    text-align: center;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+}
+
+.help-empty-state p {
+    margin: 0 0 6px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.help-empty-state span {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+/* Bottom Grid: Contact + Tips */
+.help-bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.help-contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.help-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.help-form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.help-form-group input,
+.help-form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--background);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.help-form-group textarea {
+    resize: vertical;
+    min-height: 104px;
+}
+
+.help-form-group input:focus,
+.help-form-group textarea:focus {
+    border-color: var(--primary);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.help-submit-button {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--primary), #8c6be8);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(118, 82, 213, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.help-submit-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(118, 82, 213, 0.34);
+}
+
+.help-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+.help-alert.error {
+    background: var(--tint-danger);
+    color: var(--danger);
+    border: 1px solid rgba(228, 93, 118, 0.3);
+}
+
+.help-alert.success {
+    background: var(--tint-success);
+    color: var(--success);
+    border: 1px solid rgba(36, 167, 122, 0.3);
+}
+
+.help-alert-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.help-alert-content strong {
+    display: block;
+    margin-bottom: 2px;
+}
+
+.help-alert-content p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+}
+
+.help-copy-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Side Column */
+.help-side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.help-status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+}
+
+.help-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.help-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--tint-success);
+    color: var(--success);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.help-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+}
+
+.help-account-email {
+    color: var(--text-primary);
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.help-tips-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.help-tickets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.help-ticket-item {
+    padding: 12px;
+    border-radius: 11px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+}
+
+.help-ticket-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.help-ticket-top strong {
+    font-size: 13px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.help-ticket-status {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--tint-primary);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+    flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .help-ticket-status {
+    color: #c7b4ff;
+}
+
+.help-ticket-status.status-in_progress {
+    background: var(--tint-warning);
+    color: var(--warning);
+}
+
+.help-ticket-status.status-resolved {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+.help-ticket-reply {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    border-left: 3px solid var(--success);
+    background: var(--surface);
+}
+
+.help-ticket-reply strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 11.5px;
+    color: var(--success);
+}
+
+.help-ticket-reply p {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 12.5px;
+    line-height: 1.5;
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.help-ticket-item p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+    .help-guides-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .help-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .help-hero {
+        padding: 24px 16px;
+    }
+
+    .help-card {
+        padding: 18px 16px;
+    }
+
+    .help-guides-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .help-submit-button {
+        width: 100%;
+    }
+
+    .help-alert.success {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .help-guide-card,
+    .help-guide-link svg,
+    .help-faq-chevron,
+    .help-submit-button {
+        transition: none;
+    }
+}
