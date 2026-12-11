@@ -12,6 +12,7 @@ import {
 
 import { Bar } from "react-chartjs-2";
 import useLanguage from "../../hooks/useLanguage";
+import useCurrency from "../../hooks/useCurrency";
 
 ChartJS.register(
     CategoryScale,
@@ -20,14 +21,6 @@ ChartJS.register(
     Tooltip,
     Legend
 );
-
-const formatVND = (value) => {
-    return new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-        maximumFractionDigits: 0,
-    }).format(value);
-};
 
 // Format date as YYYY-MM-DD without timezone conversion
 const getDateParts = (dateString) => {
@@ -123,7 +116,10 @@ const formatMonthLabel = (month) => {
 };
 
 function IncomeExpenseChart({ data = [] }) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const { formatCurrency, convertFromVnd } = useCurrency();
+    const compactLocale =
+        language === "th" ? "th-TH" : language === "vi" ? "vi-VN" : "en-US";
 
     const [period, setPeriod] = useState("monthly");
 
@@ -192,7 +188,7 @@ function IncomeExpenseChart({ data = [] }) {
             tooltip: {
                 callbacks: {
                     label: (context) =>
-                        `${context.dataset.label}: ${formatVND(
+                        `${context.dataset.label}: ${formatCurrency(
                             context.parsed.y
                         )}`,
                 },
@@ -215,10 +211,10 @@ function IncomeExpenseChart({ data = [] }) {
                 },                
                 ticks: {
                     callback: (value) =>
-                        new Intl.NumberFormat("vi-VN", {
+                        new Intl.NumberFormat(compactLocale, {
                             notation: "compact",
                             maximumFractionDigits: 1,
-                        }).format(value),
+                        }).format(convertFromVnd(value)),
                 },
             },
         },

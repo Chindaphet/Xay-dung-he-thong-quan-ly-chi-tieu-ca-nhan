@@ -81,7 +81,7 @@
 
 .transaction-filter-select:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(118, 82, 213, 0.10);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .transaction-filter-select::placeholder {
@@ -305,7 +305,7 @@
 
     color: var(--text-primary);
     background: var(--surface-muted);
-    border: 1px solid #e8e3f1;
+    border: 1px solid var(--border);
     border-radius: 9px;
     outline: none;
 
@@ -330,7 +330,7 @@
 .transaction-form .form-group textarea:focus {
     background: var(--surface);
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(118, 82, 213, 0.10);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .transaction-form .transaction-form-actions {
@@ -380,11 +380,21 @@
 /* Transaction Form Responsive */
 @media (max-width: 768px) {
     .transaction-form-container {
-        padding: 18px;
+        padding: 16px;
     }
 
     .transaction-form {
-        gap: 15px;
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .transaction-form .form-group:nth-child(n) {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .transaction-form .transaction-form-actions {
+        grid-column: 1;
     }
 }
 
@@ -432,7 +442,7 @@
     width: 34px;
     height: 34px;
     padding: 0;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
     color: #475569;
@@ -443,8 +453,8 @@
 
 .edit-icon-button:hover {
     background: var(--tint-primary);
-    border-color: #8b5cf6;
-    color: #6d28d9;
+    border-color: var(--primary);
+    color: var(--primary-dark);
 }
 
 .delete-icon-button:hover {
@@ -462,7 +472,7 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(20, 15, 35, 0.55);
+    background: rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(3px);
 }
 
@@ -471,9 +481,9 @@
     max-width: 420px;
     padding: 28px;
     background: var(--surface);
-    border: 1px solid #eee8ff;
+    border: 1px solid var(--border);
     border-radius: 16px;
-    box-shadow: 0 20px 60px rgba(30, 20, 60, 0.2);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
     text-align: center;
 }
 
@@ -491,14 +501,14 @@
 
 .delete-modal h3 {
     margin: 0 0 10px;
-    color: #29213d;
+    color: var(--text-primary);
     font-size: 20px;
     font-weight: 700;
 }
 
 .delete-modal p {
     margin: 0;
-    color: #77718a;
+    color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.6;
 }
@@ -522,9 +532,9 @@
 }
 
 .cancel-delete-button {
-    border: 1px solid #e5e1ed;
+    border: 1px solid var(--border);
     background: var(--surface);
-    color: #625b70;
+    color: var(--text-secondary);
 }
 
 .cancel-delete-button:hover {

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
+import useCurrency from "../hooks/useCurrency";
 import Header from "../components/layout/Header";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 import {
@@ -26,18 +27,6 @@ const getCurrentMonth = () => {
     return `${now.getFullYear()}-${String(
         now.getMonth() + 1
     ).padStart(2, "0")}`;
-};
-
-// Format money in VND
-const formatCurrency = (value, language = "vi") => {
-    return new Intl.NumberFormat(
-        language === "vi" ? "vi-VN" : "en-US",
-        {
-            style: "currency",
-            currency: "VND",
-            maximumFractionDigits: 0,
-        }
-    ).format(Number(value) || 0);
 };
 
 // Format percentage
@@ -59,7 +48,8 @@ function WhatIfSimulator({
     onNavigate,
     onLogout,
 }) {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
+    const { formatCurrency } = useCurrency();
 
     // Selected simulation month
     const [selectedMonth, setSelectedMonth] = useState(
@@ -92,9 +82,9 @@ function WhatIfSimulator({
     const [simulating, setSimulating] = useState(false);
     const [simulationError, setSimulationError] = useState("");
 
-    // Format currency according to selected language
+    // Format currency using user's selected currency and live exchange rate
     const formatMoney = (value) => {
-        return formatCurrency(value, language);
+        return formatCurrency(value);
     };
 
     // Get current budget information

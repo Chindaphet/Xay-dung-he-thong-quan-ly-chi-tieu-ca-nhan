@@ -25,7 +25,7 @@
 }
 
 .payment-method-card:hover {
-    border-color: #c4b5fd;
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
     transform: translateY(-2px);
 }
 
@@ -100,18 +100,18 @@
     padding: 11px 18px;
     border: none;
     border-radius: 10px;
-    background: #7652D5;
+    background: var(--primary);
     color: #ffffff;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(118, 82, 213, 0.2);
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 20%, transparent);
     transition: all 0.2s ease;
 }
 
 .page-content:has(.payment-method-grid) .page-header > button:hover {
-    background: #6541C0;
-    box-shadow: 0 6px 14px rgba(118, 82, 213, 0.3);
+    background: var(--primary-dark);
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--primary) 30%, transparent);
     transform: translateY(-2px);
 }
 
@@ -154,7 +154,7 @@
     width: 34px;
     height: 34px;
     padding: 0;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
     cursor: pointer;
@@ -164,7 +164,7 @@
 .payment-method-edit-button:hover {
     color: var(--primary);
     background: var(--primary-light);
-    border-color: #c4b5fd;
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
 }
 
 /* Activate / Deactivate Button */
@@ -184,15 +184,29 @@
 }
 
 .payment-method-toggle-button.deactivate {
-    color: #dc2626;
-    background: var(--tint-danger);
-    border: 1px solid #fecaca;
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+    border-radius: 999px;
+}
+
+.payment-method-toggle-button.deactivate:hover {
+    color: #ffffff;
+    background: var(--danger);
+    border-color: var(--danger);
 }
 
 .payment-method-toggle-button.activate {
-    color: #15803d;
-    background: var(--tint-success);
-    border: 1px solid #bbf7d0;
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+    border-radius: 999px;
+}
+
+.payment-method-toggle-button.activate:hover {
+    color: #ffffff;
+    background: var(--success);
+    border-color: var(--success);
 }
 /* ========================================
    PAYMENT METHOD FORM BUTTONS
@@ -200,22 +214,22 @@
 
 .page-content:has(.payment-method-grid) .category-form button[type="submit"] {
     padding: 11px 22px;
-    border: 1px solid #7652D5;
+    border: 1px solid var(--primary);
     border-radius: 9px;
-    background: #7652D5;
+    background: var(--primary);
     color: #ffffff;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 3px 8px rgba(118, 82, 213, 0.18);
+    box-shadow: 0 3px 8px color-mix(in srgb, var(--primary) 18%, transparent);
     transition: all 0.2s ease;
 }
 
 .page-content:has(.payment-method-grid) .category-form button[type="submit"]:hover:not(:disabled) {
-    background: #6541C0;
-    border-color: #6541C0;
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
     transform: translateY(-1px);
-    box-shadow: 0 5px 12px rgba(118, 82, 213, 0.25);
+    box-shadow: 0 5px 12px color-mix(in srgb, var(--primary) 25%, transparent);
 }
 
 .page-content:has(.payment-method-grid) .category-form button[type="button"] {
@@ -232,8 +246,8 @@
 
 .page-content:has(.payment-method-grid) .category-form button[type="button"]:hover:not(:disabled) {
     background: var(--tint-primary);
-    border-color: #c4b5fd;
-    color: #7652D5;
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    color: var(--primary);
 }
 
 .page-content:has(.payment-method-grid) .category-form button:disabled {
@@ -293,8 +307,8 @@
 }
 
 .payment-method-search:focus-within {
-    border-color: #8b5cf6;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .payment-method-search input {
@@ -335,8 +349,8 @@
 
 .payment-method-filters > input:focus,
 .payment-method-filters select:focus {
-    border-color: #8b5cf6;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .payment-method-filters input::placeholder {

@@ -10,7 +10,9 @@ import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 import SummaryCards from "../components/dashboard/SummaryCards";
+import CurrencyBreakdown from "../components/common/CurrencyBreakdown";
 import useLanguage from "../hooks/useLanguage";
+import useCurrency from "../hooks/useCurrency";
 import {
     getTransactions,
     getCategories,
@@ -28,6 +30,13 @@ function Transactions({
     onLogout,
 }) {
     const { t } = useLanguage();
+    const {
+        currency: activeDisplayCurrency,
+        enabledCurrencies,
+        convertToVnd,
+        getRateToVnd,
+        formatExactCurrency,
+    } = useCurrency();
     // State
     const [transactions, setTransactions] = useState([]);
     const [categories, setCategories] = useState([]);
@@ -36,6 +45,7 @@ function Transactions({
 
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [selectedType, setSelectedType] = useState("all");
+    const [selectedCurrency, setSelectedCurrency] = useState("all");
     const [searchTerm, setSearchTerm] = useState("");
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
@@ -57,6 +67,7 @@ function Transactions({
         categoryId: "",
         paymentMethodId: "",
         amount: "",
+        originalCurrency: activeDisplayCurrency || "VND",
         transactionDate: new Date().toISOString().split("T")[0],
         description: "",
     });
@@ -136,7 +147,8 @@ function Transactions({
         type: transaction.type,
         categoryId: transaction.category_id,
         paymentMethodId: transaction.payment_method_id || "",
-        amount: transaction.amount,
+        amount: transaction.original_amount ?? transaction.amount,
+        originalCurrency: transaction.original_currency || "VND",
         transactionDate: transaction.transaction_date.split("T")[0],
         description: transaction.description || "",
     });
@@ -197,6 +209,7 @@ const handleCancelDelete = () => {
             categoryId: "",
             paymentMethodId: "",
             amount: "",
+            originalCurrency: activeDisplayCurrency || "VND",
             transactionDate: new Date().toISOString().split("T")[0],
             description: "",
         });
@@ -207,11 +220,22 @@ const handleCancelDelete = () => {
     event.preventDefault();
     setFormError("");
 
+    const chosenCurrency =
+        enabledCurrencies.length > 1
+            ? formData.originalCurrency || enabledCurrencies[0]
+            : enabledCurrencies[0] || "VND";
+    const originalAmount = Number(formData.amount);
+    const exchangeRate = getRateToVnd(chosenCurrency);
+    const baseAmountVnd = convertToVnd(originalAmount, chosenCurrency);
+
     const transactionData = {
         type: formData.type,
         categoryId: formData.categoryId,
         paymentMethodId: formData.paymentMethodId || null,
-        amount: Number(formData.amount),
+        amount: baseAmountVnd,
+        originalCurrency: chosenCurrency,
+        originalAmount,
+        exchangeRate,
         transactionDate: formData.transactionDate,
         description: formData.description.trim() || null,
     };
@@ -234,6 +258,7 @@ const handleCancelDelete = () => {
             categoryId: "",
             paymentMethodId: "",
             amount: "",
+            originalCurrency: activeDisplayCurrency || "VND",
             transactionDate: new Date().toISOString().split("T")[0],
             description: "",
         });
@@ -275,6 +300,10 @@ const handleCancelDelete = () => {
             selectedType === "all" ||
             transaction.type === selectedType;
 
+        const txCurrency = transaction.original_currency || "VND";
+        const matchesCurrency =
+            selectedCurrency === "all" || txCurrency === selectedCurrency;
+
         const matchesSearch =
             (transaction.description || "")
                 .toLowerCase()
@@ -291,11 +320,44 @@ const handleCancelDelete = () => {
         return (
             matchesCategory &&
             matchesType &&
+            matchesCurrency &&
             matchesSearch &&
             matchesStartDate &&
             matchesEndDate
         );
     });
+
+    const currencyBreakdown = Object.values(
+        filteredTransactions.reduce((acc, tx) => {
+            const code = tx.original_currency || "VND";
+            const origAmt = Number(tx.original_amount ?? tx.amount) || 0;
+            if (!acc[code]) {
+                acc[code] = {
+                    currency: code,
+                    total_income: 0,
+                    total_expenses: 0,
+                    net_balance: 0,
+                    count: 0,
+                };
+            }
+            acc[code].count += 1;
+            if (tx.type === "income") {
+                acc[code].total_income += origAmt;
+            } else {
+                acc[code].total_expenses += origAmt;
+            }
+            acc[code].net_balance =
+                acc[code].total_income - acc[code].total_expenses;
+            return acc;
+        }, {})
+    );
+
+    const availableFilterCurrencies = Array.from(
+        new Set([
+            ...enabledCurrencies,
+            ...transactions.map((tx) => tx.original_currency || "VND"),
+        ])
+    );
     return (
         <div className="dashboard-layout">
             <main className="dashboard-main">
@@ -339,6 +401,8 @@ const handleCancelDelete = () => {
                                     net_balance: netBalance,
                                 }}
                             />
+
+                            <CurrencyBreakdown breakdown={currencyBreakdown} />
 
                             <section className="transactions-content">
                                 {/* Transactions Header */}
@@ -481,23 +545,47 @@ const handleCancelDelete = () => {
                                             <div className="form-group">
                                                 <label htmlFor="transaction-amount">
                                                     {t("transactions.amount")}
+                                                    {enabledCurrencies.length <= 1
+                                                        ? ` (${enabledCurrencies[0] || "VND"})`
+                                                        : ""}
                                                 </label>
 
-                                                <input
-                                                    id="transaction-amount"
-                                                    type="number"
-                                                    min="0.01"
-                                                    step="0.01"
-                                                    placeholder={t("transactions.enterAmount")}
-                                                    value={formData.amount}
-                                                    onChange={(event) =>
-                                                        setFormData({
-                                                            ...formData,
-                                                            amount: event.target.value,
-                                                        })
-                                                    }
-                                                    required
-                                                />
+                                                <div className="transaction-amount-input-row">
+                                                    <input
+                                                        id="transaction-amount"
+                                                        type="number"
+                                                        min="0.01"
+                                                        step="0.01"
+                                                        placeholder={t("transactions.enterAmount")}
+                                                        value={formData.amount}
+                                                        onChange={(event) =>
+                                                            setFormData({
+                                                                ...formData,
+                                                                amount: event.target.value,
+                                                            })
+                                                        }
+                                                        required
+                                                    />
+                                                    {enabledCurrencies.length > 1 && (
+                                                        <CustomSelect
+                                                            id="transaction-currency"
+                                                            className="transaction-currency-select"
+                                                            value={formData.originalCurrency}
+                                                            onChange={(event) =>
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    originalCurrency: event.target.value,
+                                                                })
+                                                            }
+                                                        >
+                                                            {enabledCurrencies.map((code) => (
+                                                                <option key={code} value={code}>
+                                                                    {code}
+                                                                </option>
+                                                            ))}
+                                                        </CustomSelect>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* Date - Row 3, Column 1 */}
@@ -610,6 +698,26 @@ const handleCancelDelete = () => {
                                         <option value="expense">{t("transactions.expense")}</option>
                                     </CustomSelect>
 
+                                    {/* Currency Filter (shown when multiple currencies are active) */}
+                                    {availableFilterCurrencies.length > 1 && (
+                                        <CustomSelect
+                                            className="transaction-filter-select"
+                                            value={selectedCurrency}
+                                            onChange={(event) =>
+                                                setSelectedCurrency(event.target.value)
+                                            }
+                                        >
+                                            <option value="all">
+                                                {t("transactions.allCurrencies")}
+                                            </option>
+                                            {availableFilterCurrencies.map((code) => (
+                                                <option key={code} value={code}>
+                                                    {code}
+                                                </option>
+                                            ))}
+                                        </CustomSelect>
+                                    )}
+
                                     {/* Category Filter */}
                                     <CustomSelect
                                         className="transaction-filter-select"
@@ -700,7 +808,12 @@ const handleCancelDelete = () => {
                                                             <td data-label={t("transactions.description")}>{transaction.description || "-"}</td>
                                                             <td data-label={t("transactions.category")}>{category?.name || t("transactions.unknown")}</td>
                                                             <td data-label={t("transactions.transactionType")}>{transaction.type}</td>
-                                                            <td data-label={t("transactions.amount")}>{Number(transaction.amount).toLocaleString("vi-VN")} ₫</td>
+                                                            <td data-label={t("transactions.amount")}>
+                                                                {formatExactCurrency(
+                                                                    transaction.original_amount ?? transaction.amount,
+                                                                    transaction.original_currency || "VND"
+                                                                )}
+                                                            </td>
                                                         </tr>
                                                     );
                                                 })

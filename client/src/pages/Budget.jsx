@@ -7,8 +7,10 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
+import useCurrency from "../hooks/useCurrency";
 import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
+import ConfirmModal from "../components/common/ConfirmModal";
 import {
     getBudgetOverview,
     createBudget,
@@ -28,6 +30,9 @@ function Budget({
     onLogout,
 }) {
     const { t, language } = useLanguage();
+    const { formatCurrency } = useCurrency();
+    const dateLocale =
+        language === "vi" ? "vi-VN" : language === "th" ? "th-TH" : "en-US";
     const [selectedMonth, setSelectedMonth] = useState(() => {
         const now = new Date();
         return `${now.getFullYear()}-${String(
@@ -79,28 +84,17 @@ function Budget({
     const [updatingCategoryBudget, setUpdatingCategoryBudget] = useState(false);
     // Delete Category Budget
     const [deletingCategoryBudgetId, setDeletingCategoryBudgetId] = useState("");
+    const [pendingDeleteCategoryId, setPendingDeleteCategoryId] = useState("");
 
-    const formatMoney = (value) => {
-        return new Intl.NumberFormat(
-            language === "vi" ? "vi-VN" : "en-US",
-            {
-                style: "currency",
-                currency: "VND",
-                maximumFractionDigits: 0,
-            }
-        ).format(Number(value) || 0);
-    };
+    const formatMoney = (value) => formatCurrency(value);
     const formatMonth = (month) => {
         if (!month) return "";
         const [year, monthNumber] = month.split("-");
 
-        return new Intl.DateTimeFormat(
-            language === "vi" ? "vi-VN" : "en-US",
-            {
-                month: "long",
-                year: "numeric",
-            }
-        ).format(new Date(Number(year), Number(monthNumber) - 1, 1));
+        return new Intl.DateTimeFormat(dateLocale, {
+            month: "long",
+            year: "numeric",
+        }).format(new Date(Number(year), Number(monthNumber) - 1, 1));
     };
     const changeMonth = (offset) => {
         const [year, month] = selectedMonth.split("-").map(Number);
@@ -117,7 +111,6 @@ function Budget({
                 setLoading(true);
                 setError("");
                 const response = await getBudgetOverview(selectedMonth);
-                console.log("CATEGORY BUDGET API:", response.data.categoryBudgets);
                 if (!cancelled) {
                     setBudgetData(response.data);
                 }
@@ -307,26 +300,31 @@ function Budget({
             setUpdatingCategoryBudget(false);
         }
     };
-    const handleDeleteCategoryBudget = async (categoryId) => {
-        const confirmed = window.confirm(t("budget.confirmDelete"));
-    if (!confirmed) return;
-    try {
-        setDeletingCategoryBudgetId(categoryId);
-        setCategoryBudgetError("");
+    const handleDeleteCategoryBudget = (categoryId) => {
+        setPendingDeleteCategoryId(categoryId);
+    };
 
-        await deleteCategoryBudget(
-            budget.budgetId,
-            categoryId
-        );
+    const confirmDeleteCategoryBudget = async () => {
+        const categoryId = pendingDeleteCategoryId;
+        if (!categoryId) return;
+        try {
+            setDeletingCategoryBudgetId(categoryId);
+            setCategoryBudgetError("");
 
-        setReloadKey((prev) => prev + 1);
-    } catch (err) {
-        setCategoryBudgetError(
-            err.message || t("budget.deleteFailed")
-        );
-    } finally {
-        setDeletingCategoryBudgetId("");
-    }
+            await deleteCategoryBudget(
+                budget.budgetId,
+                categoryId
+            );
+
+            setPendingDeleteCategoryId("");
+            setReloadKey((prev) => prev + 1);
+        } catch (err) {
+            setCategoryBudgetError(
+                err.message || t("budget.deleteFailed")
+            );
+        } finally {
+            setDeletingCategoryBudgetId("");
+        }
     };
     const budget = budgetData?.budget;
     const categoryBudgets = budgetData?.categoryBudgets || [];
@@ -415,7 +413,7 @@ function Budget({
             {Array.from({ length: 12 }, (_, index) => {
                 const monthNumber = index + 1;
                 const monthLabel = new Intl.DateTimeFormat(
-                    language === "vi" ? "vi-VN" : "en-US",
+                    dateLocale,
                     { month: "short" }
                 ).format(new Date(pickerYear, index, 1));
 
@@ -870,6 +868,16 @@ function Budget({
                     )}
                 </div>
             </main>
+            <ConfirmModal
+                isOpen={Boolean(pendingDeleteCategoryId)}
+                title={t("budget.deleteCategoryBudget")}
+                message={t("budget.confirmDelete")}
+                confirmLabel={t("common.delete")}
+                cancelLabel={t("common.cancel")}
+                busy={Boolean(deletingCategoryBudgetId)}
+                onConfirm={confirmDeleteCategoryBudget}
+                onCancel={() => setPendingDeleteCategoryId("")}
+            />
         </div>
     );
 }

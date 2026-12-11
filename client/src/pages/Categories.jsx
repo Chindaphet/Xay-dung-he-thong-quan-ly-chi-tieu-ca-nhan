@@ -6,12 +6,23 @@ import {
     TrendingDown,
     Search,
     Pencil,
+    Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "../styles/categories.css";
 import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
+import ConfirmModal from "../components/common/ConfirmModal";
 import useLanguage from "../hooks/useLanguage";
+import { useTheme } from "../contexts/ThemeContext";
+
+const PALETTE_DEFAULT_CATEGORY_COLOR = {
+    violet: "#8B5CF6",
+    ocean: "#3B82F6",
+    emerald: "#10B981",
+    gold: "#D97706",
+    minimal: "#71717A",
+};
 
 import {
     getCategories,
@@ -29,6 +40,9 @@ function Categories({
     onLogout,
 }) {
     const { t } = useLanguage();
+    const { palette } = useTheme();
+    const defaultCategoryColor =
+        PALETTE_DEFAULT_CATEGORY_COLOR[palette] || "#3B82F6";
     const CATEGORY_ICONS = [
     "🍔", "🛒", "🏠", "🚗", "💊", "🎮",
     "💰", "💵", "💳", "🎁", "✈️", "📚",
@@ -78,7 +92,7 @@ const CATEGORY_ICON_GROUPS = [
 const [formData, setFormData] = useState({
     name: "",
     type: "expense",
-    color: "#8B5CF6",
+    color: defaultCategoryColor,
     icon: "",
 });
 
@@ -121,7 +135,7 @@ const handleCancelForm = () => {
     setFormData({
         name: "",
         type: "expense",
-        color: "#8B5CF6",
+        color: defaultCategoryColor,
         icon: "",
     });
 
@@ -135,7 +149,7 @@ const handleAddCategory = () => {
     setFormData({
         name: "",
         type: "expense",
-        color: "#8B5CF6",
+        color: defaultCategoryColor,
         icon: "",
     });
 
@@ -155,7 +169,7 @@ const handleEditCategory = (category) => {
     setFormData({
         name: category.name,
         type: category.type,
-        color: category.color || "#8B5CF6",
+        color: category.color || defaultCategoryColor,
         icon: category.icon || "",
     });
 
@@ -194,7 +208,7 @@ const handleCreateCategory = async (event) => {
         setFormData({
             name: "",
             type: "expense",
-            color: "#8B5CF6",
+            color: defaultCategoryColor,
             icon: "",
         });
 
@@ -235,7 +249,7 @@ if (!formData.icon) {
         setFormData({
             name: "",
             type: "expense",
-            color: "#8B5CF6",
+            color: defaultCategoryColor,
             icon: "",
         });
 
@@ -262,17 +276,22 @@ const handleToggleCategory = async (category) => {
     }
 };
 // Delete category
-const handleDeleteCategory = async (category) => {
-    const confirmed = window.confirm(
-        t("categories.confirmDelete")
-    );
+const [pendingDeleteCategory, setPendingDeleteCategory] = useState(null);
+const [deletingCategory, setDeletingCategory] = useState(false);
 
-    if (!confirmed) return;
+const handleDeleteCategory = (category) => {
+    setPendingDeleteCategory(category);
+};
+
+const confirmDeleteCategory = async () => {
+    if (!pendingDeleteCategory) return;
 
     setError("");
+    setDeletingCategory(true);
 
     try {
-        await deleteCategory(category.category_id);
+        await deleteCategory(pendingDeleteCategory.category_id);
+        setPendingDeleteCategory(null);
         setShowForm(false);
         setEditingCategoryId(null);
         setRetryCount((prev) => prev + 1);
@@ -280,6 +299,8 @@ const handleDeleteCategory = async (category) => {
         setError(
             err.message || t("categories.deleteFailed")
         );
+    } finally {
+        setDeletingCategory(false);
     }
 };
     const incomeCategories = categories.filter(
@@ -603,6 +624,16 @@ const handleDeleteCategory = async (category) => {
 
                                         <button
                                             type="button"
+                                            className="icon-button delete-button"
+                                            onClick={() => handleDeleteCategory(category)}
+                                            title={t("categories.delete")}
+                                            aria-label={t("categories.delete")}
+                                        >
+                                            <Trash2 size={16} strokeWidth={2} />
+                                        </button>
+
+                                        <button
+                                            type="button"
                                             className={`category-toggle-button ${
                                                 category.is_active ? "deactivate" : "activate"
                                             }`}
@@ -679,6 +710,16 @@ const handleDeleteCategory = async (category) => {
 
                                         <button
                                             type="button"
+                                            className="icon-button delete-button"
+                                            onClick={() => handleDeleteCategory(category)}
+                                            title={t("categories.delete")}
+                                            aria-label={t("categories.delete")}
+                                        >
+                                            <Trash2 size={16} strokeWidth={2} />
+                                        </button>
+
+                                        <button
+                                            type="button"
                                             className={`category-toggle-button ${
                                                 category.is_active ? "deactivate" : "activate"
                                             }`}
@@ -701,6 +742,16 @@ const handleDeleteCategory = async (category) => {
 
                 </section>
             </main>
+            <ConfirmModal
+                isOpen={Boolean(pendingDeleteCategory)}
+                title={t("categories.delete")}
+                message={t("categories.confirmDelete")}
+                confirmLabel={t("common.delete")}
+                cancelLabel={t("common.cancel")}
+                busy={deletingCategory}
+                onConfirm={confirmDeleteCategory}
+                onCancel={() => setPendingDeleteCategory(null)}
+            />
         </div>
     );
 }

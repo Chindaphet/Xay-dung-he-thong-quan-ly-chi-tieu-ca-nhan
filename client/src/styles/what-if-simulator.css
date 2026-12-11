@@ -22,14 +22,14 @@
 }
 
 .simulator-page-heading h2 {
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font-size: 20px;
     font-weight: 700;
     margin: 0 0 8px;
 }
 
 .simulator-page-heading p {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 14px;
     margin: 0;
 }
@@ -41,7 +41,7 @@
 }
 
 .simulator-month-picker label {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 13px;
     font-weight: 600;
 }
@@ -49,10 +49,10 @@
 .simulator-month-picker input {
     min-height: 42px;
     padding: 9px 12px;
-    border: 1px solid var(--border-color, #e7e4ef);
+    border: 1px solid var(--border);
     border-radius: 9px;
     background: var(--surface);
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font: inherit;
 }
 
@@ -64,7 +64,7 @@
     text-align: center;
     background: var(--surface);
     border-radius: 14px;
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
 }
 
 .simulator-message .loading-spinner {
@@ -84,7 +84,7 @@
     padding: 10px 22px;
     border: none;
     border-radius: 8px;
-    background: #7652d5;
+    background: var(--primary);
     color: #fff;
     cursor: pointer;
 }
@@ -103,9 +103,9 @@
     gap: 16px;
     padding: 24px;
     background: var(--surface);
-    border: 1px solid var(--border-color, #eeeaf5);
+    border: 1px solid var(--border);
     border-radius: 14px;
-    box-shadow: 0 3px 12px rgba(35, 25, 70, 0.04);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
 }
 
 .simulator-section-heading {
@@ -115,14 +115,14 @@
 }
 
 .simulator-section-heading h2 {
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font-size: 18px;
     font-weight: 700;
     margin: 0;
 }
 
 .simulator-section-heading p {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.6;
     margin: 0;
@@ -136,7 +136,7 @@
 .simulator-section-title > svg {
     flex-shrink: 0;
     margin-top: 2px;
-    color: #7652d5;
+    color: var(--primary);
 }
 
 .simulator-section-title > div {
@@ -160,7 +160,7 @@
     flex-wrap: wrap;
     gap: 16px;
     padding: 16px;
-    border: 1px solid var(--border-color, #eeeaf5);
+    border: 1px solid var(--border);
     border-radius: 10px;
 }
 
@@ -172,12 +172,12 @@
 }
 
 .simulator-category-info strong {
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font-size: 14px;
 }
 
 .simulator-category-info span {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
@@ -189,7 +189,7 @@
 }
 
 .simulator-percentage-input label {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 12px;
     font-weight: 600;
 }
@@ -198,10 +198,10 @@
     width: 100%;
     min-height: 40px;
     padding: 8px 12px;
-    border: 1px solid var(--border-color, #e7e4ef);
+    border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font: inherit;
 }
 
@@ -218,7 +218,7 @@
 .simulator-budget-total label,
 .simulator-budget-input label,
 .simulator-savings-input label {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 13px;
     font-weight: 600;
 }
@@ -229,16 +229,16 @@
     width: 100%;
     min-height: 42px;
     padding: 9px 12px;
-    border: 1px solid var(--border-color, #e7e4ef);
+    border: 1px solid var(--border);
     border-radius: 9px;
     background: var(--surface);
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font: inherit;
 }
 
 .simulator-budget-total span,
 .simulator-savings-input p {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.5;
     margin: 0;
@@ -251,7 +251,7 @@
 .simulator-empty {
     padding: 18px;
     text-align: center;
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     background: var(--surface-muted);
     border-radius: 9px;
     font-size: 14px;
@@ -261,8 +261,8 @@
 
 .what-if-simulator-content input:focus {
     outline: none;
-    border-color: #7652d5;
-    box-shadow: 0 0 0 3px rgba(118, 82, 213, 0.12);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 /* Actions */
@@ -290,19 +290,19 @@
 }
 
 .simulator-reset-button {
-    border: 1px solid var(--border-color, #e7e4ef);
+    border: 1px solid var(--border);
     background: var(--surface);
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
 }
 
 .simulator-run-button {
     border: none;
-    background: #7652d5;
+    background: var(--primary);
     color: #fff;
 }
 
 .simulator-run-button:hover {
-    background: #6542c0;
+    background: var(--primary-dark);
 }
 
 .simulator-reset-button:hover {
@@ -346,17 +346,17 @@
     min-width: 0;
     padding: 20px;
     background: var(--surface);
-    border: 1px solid var(--border-color, #eeeaf5);
+    border: 1px solid var(--border);
     border-radius: 12px;
 }
 
 .simulator-result-card span {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
 .simulator-result-card strong {
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font-size: clamp(17px, 2vw, 22px);
     overflow-wrap: anywhere;
 }
@@ -370,7 +370,7 @@
 }
 
 .simulator-result-card.balance strong {
-    color: #7652d5;
+    color: var(--primary);
 }
 
 /* Comparison Panels */
@@ -381,12 +381,12 @@
     gap: 16px;
     padding: 22px;
     background: var(--surface);
-    border: 1px solid var(--border-color, #eeeaf5);
+    border: 1px solid var(--border);
     border-radius: 12px;
 }
 
 .simulator-comparison h3 {
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font-size: 16px;
     margin: 0;
 }
@@ -398,7 +398,7 @@
     flex-wrap: wrap;
     gap: 12px;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-color, #eeeaf5);
+    border-bottom: 1px solid var(--border);
 }
 
 .simulator-comparison-row:last-child {
@@ -407,12 +407,12 @@
 }
 
 .simulator-comparison-row span {
-    color: var(--text-secondary, #777487);
+    color: var(--text-secondary);
     font-size: 14px;
 }
 
 .simulator-comparison-row strong {
-    color: var(--text-primary, #242038);
+    color: var(--text-primary);
     font-size: 15px;
     overflow-wrap: anywhere;
 }

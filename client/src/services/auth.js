@@ -234,6 +234,7 @@ export const updateProfile = async (profileData) => {
         },
     });
 
+    notifyProfileUpdated(data);
     return data;
 };
 
@@ -279,4 +280,124 @@ export const logout = async () => {
     if (error) {
         throw new Error(error.message || "Logout failed.");
     }
+};
+
+
+// ---------------------------------------------------------------------------
+// Avatar (profile picture) management via Supabase Storage
+// ---------------------------------------------------------------------------
+export const AVATAR_BUCKET = "avatars";
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const AVATAR_ALLOWED_TYPES = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+};
+
+const notifyProfileUpdated = (profile) => {
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(
+            new CustomEvent("devo:profile-updated", { detail: profile })
+        );
+    }
+};
+
+// Remove every stored avatar file of a user except the optional one to keep.
+const cleanupAvatarFiles = async (userId, keepName = null) => {
+    const { data: files } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .list(userId);
+
+    const stale = (files || [])
+        .map((file) => file.name)
+        .filter((name) => name !== keepName)
+        .map((name) => `${userId}/${name}`);
+
+    if (stale.length > 0) {
+        await supabase.storage.from(AVATAR_BUCKET).remove(stale);
+    }
+};
+
+const saveAvatarUrl = async (userId, avatarUrl) => {
+    const { data, error } = await supabase
+        .from("users")
+        .update({
+            avatar_url: avatarUrl,
+            updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", userId)
+        .select("*")
+        .single();
+
+    if (error) {
+        throw new Error(error.message || "Failed to update avatar.");
+    }
+
+    await supabase.auth.updateUser({ data: { avatar_url: avatarUrl } });
+    notifyProfileUpdated(data);
+    return data;
+};
+
+// Upload a new avatar image and store its public URL on the user profile.
+export const uploadAvatar = async (file) => {
+    if (!file) {
+        throw new Error("No file selected.");
+    }
+
+    const extension = AVATAR_ALLOWED_TYPES[file.type];
+    if (!extension) {
+        const error = new Error("Unsupported image type.");
+        error.code = "INVALID_TYPE";
+        throw error;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+        const error = new Error("Image is too large.");
+        error.code = "TOO_LARGE";
+        throw error;
+    }
+
+    const {
+        data: { user: authUser },
+        error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !authUser) {
+        throw new Error("Not authenticated.");
+    }
+
+    const fileName = `avatar-${Date.now()}.${extension}`;
+    const filePath = `${authUser.id}/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .upload(filePath, file, {
+            contentType: file.type,
+            cacheControl: "3600",
+            upsert: false,
+        });
+    if (uploadError) {
+        throw new Error(uploadError.message || "Avatar upload failed.");
+    }
+
+    const { data: publicData } = supabase.storage
+        .from(AVATAR_BUCKET)
+        .getPublicUrl(filePath);
+
+    const updated = await saveAvatarUrl(authUser.id, publicData.publicUrl);
+    await cleanupAvatarFiles(authUser.id, fileName).catch(() => {});
+    return updated;
+};
+
+// Remove the current avatar and fall back to the initial letter.
+export const removeAvatar = async () => {
+    const {
+        data: { user: authUser },
+        error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !authUser) {
+        throw new Error("Not authenticated.");
+    }
+
+    const updated = await saveAvatarUrl(authUser.id, null);
+    await cleanupAvatarFiles(authUser.id).catch(() => {});
+    return updated;
 };
