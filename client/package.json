@@ -12,12 +12,10 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "chart.js": "^4.6.1",
-    "i18next": "^26.7.2",
     "lucide-react": "^1.78.0",
     "react": "^19.3.1",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.1.13",
     "recharts": "^3.11.3"
   },
   "devDependencies": {

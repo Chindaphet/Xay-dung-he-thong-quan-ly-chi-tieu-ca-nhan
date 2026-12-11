@@ -1,15 +1,14 @@
 
 const errorMiddleware = (err, req, res, next) => {
-    console.error("========================================");
-    console.error("Server Error:");
-    console.error("Message:", err.message);
-    console.error("Status:", err.status || 500);
-    console.error("Method:", req.method);
-    console.error("URL:", req.originalUrl);
-    console.error("Stack:", err.stack);
-    console.error("========================================");
-
     const statusCode = err.status || 500;
+
+    // Log full details only for server errors; client errors are expected.
+    if (statusCode >= 500) {
+        console.error(
+            `[Error] ${req.method} ${req.originalUrl} -> ${statusCode}: ${err.message}`
+        );
+        console.error(err.stack);
+    }
     const response = {
         success: false,
         message:

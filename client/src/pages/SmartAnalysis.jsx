@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import useLanguage from "../hooks/useLanguage";
+import useCurrency from "../hooks/useCurrency";
 import Header from "../components/layout/Header";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 import { getSmartAnalysis } from "../services/api";
@@ -42,15 +43,6 @@ const getMonthStart = () => {
     return `${year}-${month}-01`;
 };
 
-// Format money in VND
-const formatCurrency = (value) => {
-    return new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-        maximumFractionDigits: 0,
-    }).format(Number(value) || 0);
-};
-
 // Format percentage
 const formatPercentage = (value) => {
     if (value === null || value === undefined) {
@@ -68,6 +60,7 @@ function SmartAnalysis({
     onLogout,
 }) {
     const { t } = useLanguage();
+    const { currency, numberFormat, convertFromVnd, formatCurrency } = useCurrency();
 
     const [startDate, setStartDate] = useState(getMonthStart);
     const [endDate, setEndDate] = useState(getLocalDate);
@@ -123,8 +116,56 @@ function SmartAnalysis({
     const monthlyTrend = (analysisData?.monthly_trend || []).map((item) => ({
         ...item,
         income: Number(item.income) || 0,
-        expenses: Number(item.expenses) || 0,
+        expenses: Number(item.expenses ?? item.total_expenses) || 0,
     }));
+
+    const translateInsight = (insight) => {
+        const type = insight?.type;
+        const titleKey = `smartAnalysis.insightTitles.${type}`;
+        const translatedTitle = t(titleKey);
+        const title =
+            translatedTitle !== titleKey
+                ? translatedTitle
+                : type?.replaceAll("_", " ") || "";
+
+        if (type === "highest_spending_category") {
+            const template = t("smartAnalysis.insightMessages.highest_spending_category");
+            const msg = template
+                .replace("{category}", insight.category_name || "-")
+                .replace("{amount}", formatCurrency(insight.total_amount))
+                .replace("{percentage}", `${Number(insight.percentage || 0).toFixed(1)}%`);
+            return { title, message: msg };
+        }
+
+        const msgKey = `smartAnalysis.insightMessages.${type}`;
+        const translatedMsg = t(msgKey);
+        const message =
+            translatedMsg !== msgKey
+                ? translatedMsg.replace(
+                      "{percentage}",
+                      `${Number(insight.percentage || 0).toFixed(1)}%`
+                  )
+                : insight.message || "";
+        return { title, message };
+    };
+
+    const translateRecommendation = (recommendation) => {
+        const type = recommendation?.type;
+        const titleKey = `smartAnalysis.recommendationTitles.${type}`;
+        const translatedTitle = t(titleKey);
+        const title =
+            translatedTitle !== titleKey
+                ? translatedTitle
+                : type?.replaceAll("_", " ") || "";
+
+        const msgKey = `smartAnalysis.recommendationMessages.${type}`;
+        const translatedMsg = t(msgKey);
+        const message =
+            translatedMsg !== msgKey
+                ? translatedMsg
+                : recommendation.message || "";
+        return { title, message };
+    };
     const totalIncome = Number(summary?.total_income) || 0;
     const netBalance = Number(summary?.net_balance) || 0;
 
@@ -355,10 +396,10 @@ function SmartAnalysis({
 
                     <YAxis
                         tickFormatter={(value) =>
-                            new Intl.NumberFormat("vi-VN", {
+                            new Intl.NumberFormat(numberFormat, {
                                 notation: "compact",
                                 maximumFractionDigits: 1,
-                            }).format(value) + " ₫"
+                            }).format(convertFromVnd(value)) + ` ${currency}`
                         }
                         tick={{ fill: "var(--chart-text)", fontSize: 12 }}
                     />
@@ -576,20 +617,23 @@ function SmartAnalysis({
                                 <div className="analysis-insight-list">
                                     {analysisData.insights?.length > 0 ? (
                                         analysisData.insights.map(
-                                            (insight, index) => (
-                                                <div
-                                                    className="analysis-insight-card"
-                                                    key={`${insight.type}-${index}`}
-                                                >
-                                                    <strong>
-                                                        {insight.type?.replaceAll(
-                                                            "_",
-                                                            " "
-                                                        )}
-                                                    </strong>
-                                                    <p>{insight.message}</p>
-                                                </div>
-                                            )
+                                            (insight, index) => {
+                                                const localized =
+                                                    translateInsight(insight);
+                                                return (
+                                                    <div
+                                                        className="analysis-insight-card"
+                                                        key={`${insight.type}-${index}`}
+                                                    >
+                                                        <strong>
+                                                            {localized.title}
+                                                        </strong>
+                                                        <p>
+                                                            {localized.message}
+                                                        </p>
+                                                    </div>
+                                                );
+                                            }
                                         )
                                     ) : (
                                         <p>
@@ -608,22 +652,25 @@ function SmartAnalysis({
                                 <div className="analysis-insight-list">
                                     {analysisData.recommendations?.length > 0 ? (
                                         analysisData.recommendations.map(
-                                            (recommendation, index) => (
-                                                <div
-                                                    className="analysis-recommendation-card"
-                                                    key={`${recommendation.type}-${index}`}
-                                                >
-                                                    <strong>
-                                                        {recommendation.type?.replaceAll(
-                                                            "_",
-                                                            " "
-                                                        )}
-                                                    </strong>
-                                                    <p>
-                                                        {recommendation.message}
-                                                    </p>
-                                                </div>
-                                            )
+                                            (recommendation, index) => {
+                                                const localized =
+                                                    translateRecommendation(
+                                                        recommendation
+                                                    );
+                                                return (
+                                                    <div
+                                                        className="analysis-recommendation-card"
+                                                        key={`${recommendation.type}-${index}`}
+                                                    >
+                                                        <strong>
+                                                            {localized.title}
+                                                        </strong>
+                                                        <p>
+                                                            {localized.message}
+                                                        </p>
+                                                    </div>
+                                                );
+                                            }
                                         )
                                     ) : (
                                         <p>

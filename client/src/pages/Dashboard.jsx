@@ -6,6 +6,7 @@ import Header from "../components/layout/Header";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 
 import SummaryCards from "../components/dashboard/SummaryCards";
+import CurrencyBreakdown from "../components/common/CurrencyBreakdown";
 import IncomeExpenseChart from "../components/dashboard/IncomeExpenseChart";
 import ExpenseCategoryChart from "../components/dashboard/ExpenseCategoryChart";
 import RecentTransactions from "../components/dashboard/RecentTransactions";
@@ -183,6 +184,10 @@ function Dashboard({
 
                             <SummaryCards
                                 summary={dashboardData.summary}
+                            />
+
+                            <CurrencyBreakdown
+                                breakdown={dashboardData.currencyBreakdown}
                             />
 
                             <div className="dashboard-chart-grid">

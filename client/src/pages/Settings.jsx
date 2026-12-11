@@ -1,6 +1,8 @@
 
 import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import useLanguage from "../hooks/useLanguage";
+import useCurrency from "../hooks/useCurrency";
 import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
 import supportedLanguages from "../locales/languages";
@@ -21,12 +23,24 @@ function Settings({
     onLogout,
 }) {
     const { language, changeLanguage, t } = useLanguage();
-    const { theme, setTheme } = useTheme();
+    const { theme, setTheme, palette, setPalette } = useTheme();
+    const {
+        setCurrency,
+        enabledCurrencies,
+        setEnabledCurrencies,
+        setNumberFormat,
+        rates,
+        ratesSource,
+        ratesUpdatedAt,
+        ratesLoading,
+        refreshRates,
+    } = useCurrency();
 
     const [formData, setFormData] = useState({
         theme: "light",
         currency: "VND",
         numberFormat: "vi-VN",
+        enabledCurrencies: enabledCurrencies || ["VND"],
     });
 
     const [loading, setLoading] = useState(true);
@@ -65,14 +79,26 @@ function Settings({
 
                 const result = await getSettings();
                 const settings = result.data.settings;
+                const loadedEnabled =
+                    Array.isArray(settings.enabled_currencies) &&
+                    settings.enabled_currencies.length > 0
+                        ? settings.enabled_currencies
+                        : ["VND"];
+
                 const loadedSettings = {
                     theme: settings.theme === "dark" ? "dark" : "light",
-                    currency: settings.currency,
+                    currency: loadedEnabled.includes(settings.currency)
+                        ? settings.currency
+                        : loadedEnabled[0],
                     numberFormat: settings.number_format,
+                    enabledCurrencies: loadedEnabled,
                 };
 
                 setFormData(loadedSettings);
                 setTheme(loadedSettings.theme);
+                setEnabledCurrencies(loadedSettings.enabledCurrencies);
+                setCurrency(loadedSettings.currency);
+                setNumberFormat(loadedSettings.numberFormat);
             } catch {
                 setError(t("settings.loadFailed"));
             } finally {
@@ -81,22 +107,9 @@ function Settings({
         };
 
         loadSettings();
-    }, [t, setTheme]);
+    }, [t, setTheme, setCurrency, setNumberFormat, setEnabledCurrencies]);
 
-    const handleChange = (event) => {
-        const { name, value } = event.target;
-
-        const updatedSettings = {
-            ...formData,
-            theme,
-            [name]: value,
-        };
-
-        setFormData(updatedSettings);
-        if (name === "theme") {
-            setTheme(value);
-        }
-
+    const persistSettings = (updatedSettings) => {
         setError("");
         setSuccess("");
         setSaving(true);
@@ -120,6 +133,59 @@ function Settings({
                     setSaving(false);
                 }
             });
+    };
+
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+
+        const updatedSettings = {
+            ...formData,
+            theme,
+            [name]: value,
+        };
+
+        setFormData(updatedSettings);
+        if (name === "theme") {
+            setTheme(value);
+        }
+        if (name === "currency") {
+            setCurrency(value);
+        }
+        if (name === "numberFormat") {
+            setNumberFormat(value);
+        }
+
+        persistSettings(updatedSettings);
+    };
+
+    const handleToggleEnabledCurrency = (code) => {
+        const current = formData.enabledCurrencies || ["VND"];
+        const isActive = current.includes(code);
+
+        // Always keep at least one currency active
+        if (isActive && current.length <= 1) {
+            return;
+        }
+
+        const nextEnabled = isActive
+            ? current.filter((item) => item !== code)
+            : [...current, code];
+
+        const nextDisplayCurrency = nextEnabled.includes(formData.currency)
+            ? formData.currency
+            : nextEnabled[0];
+
+        const updatedSettings = {
+            ...formData,
+            theme,
+            currency: nextDisplayCurrency,
+            enabledCurrencies: nextEnabled,
+        };
+
+        setFormData(updatedSettings);
+        setEnabledCurrencies(nextEnabled);
+        setCurrency(nextDisplayCurrency);
+        persistSettings(updatedSettings);
     };
 
     const handleLanguageChange = (event) => {
@@ -322,6 +388,79 @@ function Settings({
                                     </option>
                                 </CustomSelect>
                             </div>
+
+                            <div className="settings-field">
+                                <label>{t("settings.colorPalette")}</label>
+                                <p className="settings-field-hint">
+                                    {t("settings.colorPaletteHint")}
+                                </p>
+                                <div className="settings-palette-grid">
+                                    {[
+                                        {
+                                            id: "violet",
+                                            name: t("settings.paletteViolet"),
+                                            swatches: ["#7652d5", "#1d1a29", "#a78bfa"],
+                                        },
+                                        {
+                                            id: "ocean",
+                                            name: t("settings.paletteOcean"),
+                                            swatches: ["#2563eb", "#0f172a", "#22c55e"],
+                                        },
+                                        {
+                                            id: "emerald",
+                                            name: t("settings.paletteEmerald"),
+                                            swatches: ["#059669", "#07110e", "#34d399"],
+                                        },
+                                        {
+                                            id: "gold",
+                                            name: t("settings.paletteGold"),
+                                            swatches: ["#d97706", "#0b1120", "#fbbf24"],
+                                        },
+                                        {
+                                            id: "minimal",
+                                            name: t("settings.paletteMinimal"),
+                                            swatches: ["#18181b", "#141417", "#a1a1aa"],
+                                        },
+                                    ].map((item) => {
+                                        const isActive = palette === item.id;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                className={`settings-palette-card ${
+                                                    isActive ? "active" : ""
+                                                }`}
+                                                onClick={() => setPalette(item.id)}
+                                                aria-pressed={isActive}
+                                            >
+                                                <span
+                                                    className="settings-palette-swatches"
+                                                    aria-hidden="true"
+                                                >
+                                                    {item.swatches.map((hex, idx) => (
+                                                        <span
+                                                            key={idx}
+                                                            className="settings-palette-dot"
+                                                            style={{ backgroundColor: hex }}
+                                                        />
+                                                    ))}
+                                                </span>
+                                                <span className="settings-palette-name">
+                                                    {item.name}
+                                                </span>
+                                                {isActive && (
+                                                    <span
+                                                        className="settings-palette-check"
+                                                        aria-hidden="true"
+                                                    >
+                                                        ✓
+                                                    </span>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         </section>
 
                         <section className="settings-section">
@@ -330,6 +469,49 @@ function Settings({
                                 <p>
                                     {t("settings.financialPreferencesDescription")}
                                 </p>
+                            </div>
+
+                            <div className="settings-field">
+                                <label>{t("settings.activeCurrencies")}</label>
+                                <p className="settings-field-hint">
+                                    {t("settings.activeCurrenciesHint")}
+                                </p>
+                                <div className="settings-currency-toggles">
+                                    {[
+                                        { code: "VND", label: "VND (₫)" },
+                                        { code: "USD", label: "USD ($)" },
+                                        { code: "THB", label: "THB (฿)" },
+                                    ].map((item) => {
+                                        const active = (
+                                            formData.enabledCurrencies || ["VND"]
+                                        ).includes(item.code);
+                                        const isLastActive =
+                                            active &&
+                                            (formData.enabledCurrencies || ["VND"])
+                                                .length <= 1;
+                                        return (
+                                            <button
+                                                key={item.code}
+                                                type="button"
+                                                className={`settings-currency-chip ${
+                                                    active ? "active" : ""
+                                                }`}
+                                                onClick={() =>
+                                                    handleToggleEnabledCurrency(
+                                                        item.code
+                                                    )
+                                                }
+                                                disabled={isLastActive}
+                                                aria-pressed={active}
+                                            >
+                                                <span>{item.label}</span>
+                                                <span className="settings-currency-status">
+                                                    {active ? "✓" : "+"}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
 
                             <div className="settings-field">
@@ -343,9 +525,13 @@ function Settings({
                                     value={formData.currency}
                                     onChange={handleChange}
                                 >
-                                    <option value="VND">VND</option>
-                                    <option value="USD">USD</option>
-                                    <option value="THB">THB</option>
+                                    {(formData.enabledCurrencies || ["VND"]).map(
+                                        (code) => (
+                                            <option key={code} value={code}>
+                                                {code}
+                                            </option>
+                                        )
+                                    )}
                                 </CustomSelect>
                             </div>
 
@@ -367,6 +553,60 @@ function Settings({
                                         {t("settings.usFormat")}
                                     </option>
                                 </CustomSelect>
+                            </div>
+
+                            <div className="settings-rates-box">
+                                <div className="settings-rates-header">
+                                    <div>
+                                        <strong>{t("settings.liveExchangeRates")}</strong>
+                                        <span className="settings-rates-meta">
+                                            {ratesSource || "ExchangeRate-API"}
+                                            {ratesUpdatedAt
+                                                ? ` • ${new Date(ratesUpdatedAt).toLocaleString(
+                                                      language === "vi"
+                                                          ? "vi-VN"
+                                                          : language === "th"
+                                                            ? "th-TH"
+                                                            : "en-US"
+                                                  )}`
+                                                : ""}
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="settings-rates-refresh"
+                                        onClick={refreshRates}
+                                        disabled={ratesLoading}
+                                    >
+                                        <RefreshCw
+                                            size={14}
+                                            className={ratesLoading ? "spin" : ""}
+                                        />
+                                        {t("settings.refreshRates")}
+                                    </button>
+                                </div>
+                                <div className="settings-rates-grid">
+                                    <div className="settings-rate-pill">
+                                        <span>1 USD</span>
+                                        <strong>
+                                            ≈{" "}
+                                            {Math.round(1 / (rates.USD || 1 / 25400)).toLocaleString(
+                                                formData.numberFormat
+                                            )}{" "}
+                                            VND
+                                        </strong>
+                                    </div>
+                                    <div className="settings-rate-pill">
+                                        <span>1 THB</span>
+                                        <strong>
+                                            ≈{" "}
+                                            {Math.round(1 / (rates.THB || 1 / 740)).toLocaleString(
+                                                formData.numberFormat
+                                            )}{" "}
+                                            VND
+                                        </strong>
+                                    </div>
+                                </div>
                             </div>
                         </section>
 

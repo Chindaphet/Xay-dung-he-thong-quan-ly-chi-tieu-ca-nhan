@@ -2,6 +2,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
 
 // Routes
 const authRoutes = require("./routes/auth.routes");
@@ -33,8 +34,8 @@ app.use(
     );
 
 // Body Parser
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 // Health Check
 app.get("/api/health", (req, res) => {
@@ -45,8 +46,31 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// API Routes
-app.use("/api/auth", authRoutes);
+// Rate Limiting
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 600,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many requests. Please try again later." },
+});
+
+// Stricter limit for credential and email-sending endpoints
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "Too many attempts. Please try again later." },
+});
+
+app.use("/api", apiLimiter);
+app.use(
+    ["/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/forgot-password", "/api/auth/reset-password"],
+    authLimiter
+);
+
+// API Routesapp.use("/api/auth", authRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/payment-methods", paymentMethodRoutes);

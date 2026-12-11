@@ -35,7 +35,7 @@
     border: none;
     border-radius: 8px;
     padding: 11px 18px;
-    background: var(--primary, #6366f1);
+    background: var(--primary, var(--primary));
     color: #ffffff;
     font-size: 14px;
     font-weight: 600;
@@ -45,7 +45,7 @@
 }
 
 .add-recurring-button:hover {
-    background: var(--primary-dark, #4f46e5);
+    background: var(--primary-dark, var(--primary-dark));
     transform: translateY(-1px);
 }
 /* ========================================
@@ -110,7 +110,7 @@
 
 .recurring-summary-icon.total {
     background: var(--tint-primary);
-    color: #7652d5;
+    color: var(--primary);
 }
 
 .recurring-summary-icon.active {
@@ -159,7 +159,7 @@
 }
 
 .recurring-form-header button:hover {
-    color: var(--primary, #6366f1);
+    color: var(--primary, var(--primary));
 }
 
 .recurring-form {
@@ -201,8 +201,8 @@
 .recurring-form .form-group input:focus,
 .recurring-form .form-group select:focus,
 .recurring-form .form-group textarea:focus {
-    border-color: var(--primary, #6366f1);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    border-color: var(--primary, var(--primary));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .recurring-form .form-group textarea {
@@ -239,12 +239,12 @@
 }
 
 .save-recurring-button {
-    background: var(--primary, #6366f1);
+    background: var(--primary, var(--primary));
     color: #ffffff;
 }
 
 .save-recurring-button:hover {
-    background: var(--primary-dark, #4f46e5);
+    background: var(--primary-dark, var(--primary-dark));
 }
 
 .cancel-recurring-button:disabled,
@@ -295,8 +295,8 @@
 }
 
 .recurring-search input:focus {
-    border-color: var(--primary, #7652d5);
-    box-shadow: 0 0 0 3px rgba(118, 82, 213, 0.12);
+    border-color: var(--primary, var(--primary));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .recurring-search-clear {
@@ -344,8 +344,8 @@
 }
 
 .recurring-filters select:focus {
-    border-color: var(--primary, #7652d5);
-    box-shadow: 0 0 0 3px rgba(118, 82, 213, 0.12);
+    border-color: var(--primary, var(--primary));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 /* ========================================
@@ -469,7 +469,7 @@
 
 .recurring-edit-button {
     background: var(--tint-info);
-    color: #4f46e5;
+    color: var(--primary-dark);
 }
 
 .recurring-edit-button:hover {

@@ -6,19 +6,11 @@ import {
     Percent,
 } from "lucide-react";
 import useLanguage from "../../hooks/useLanguage";
-
-const formatVND = (value) => {
-    const amount = Number(value || 0);
-
-    return new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-        maximumFractionDigits: 0,
-    }).format(amount);
-};
+import useCurrency from "../../hooks/useCurrency";
 
 function SummaryCards({ summary }) {
     const { t } = useLanguage();
+    const { currency, formatCurrency } = useCurrency();
 
     const totalIncome = Number(summary?.total_income || 0);
     const totalExpenses = Number(summary?.total_expenses || 0);
@@ -34,34 +26,46 @@ function SummaryCards({ summary }) {
         {
             id: "income",
             title: t("dashboard.totalIncome"),
-            amount: formatVND(totalIncome),
+            amount: formatCurrency(totalIncome),
             icon: TrendingUp,
             className: "income",
             description: t("summary.totalMoneyReceived"),
-            status: "VND",
+            status: currency,
         },
         {
             id: "expenses",
             title: t("dashboard.totalExpenses"),
-            amount: formatVND(totalExpenses),
+            amount: formatCurrency(totalExpenses),
             icon: TrendingDown,
             className: "expenses",
             description: t("summary.totalMoneySpent"),
-            status: "VND",
+            status: currency,
         },
         {
             id: "balance",
             title: t("summary.netBalance"),
-            amount: formatVND(netBalance),
+            amount: formatCurrency(netBalance),
+            amountTone:
+                netBalance < 0
+                    ? "amount-negative"
+                    : netBalance > 0
+                      ? "amount-positive"
+                      : "",
             icon: Wallet,
             className: "balance",
             description: t("summary.incomeMinusExpenses"),
-            status: "VND",
+            status: currency,
         },
         {
             id: "savings",
             title: t("summary.savingsRate"),
             amount: `${savingsRate.toFixed(2)}%`,
+            amountTone:
+                savingsRate < 0
+                    ? "amount-negative"
+                    : savingsRate > 0
+                      ? "amount-positive"
+                      : "",
             icon: Percent,
             className: "savings",
             description: t("summary.incomeSaved"),
@@ -87,7 +91,7 @@ function SummaryCards({ summary }) {
                         </div>
                     </div>
 
-                    <div className="summary-card-amount">
+                    <div className={`summary-card-amount ${card.amountTone || ""}`}>
                         {card.amount}
                     </div>
 
