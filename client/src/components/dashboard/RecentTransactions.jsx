@@ -1,17 +1,13 @@
 
 import useLanguage from "../../hooks/useLanguage";
-const formatVND = (value) => {
-    return new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: "VND",
-        maximumFractionDigits: 0,
-    }).format(Number(value || 0));
-};
+import useCurrency from "../../hooks/useCurrency";
+
+const DATE_LOCALE_MAP = { vi: "vi-VN", th: "th-TH", en: "en-US" };
 
 const formatDate = (date, language) => {
     if (!date) return "-";
     return new Intl.DateTimeFormat(
-        language === "vi" ? "vi-VN" : "en-US",
+        DATE_LOCALE_MAP[language] || "en-US",
         {
             day: "2-digit",
             month: "2-digit",
@@ -23,6 +19,7 @@ const formatDate = (date, language) => {
 
 function RecentTransactions({ data = [] }) {
     const { t, language } = useLanguage();
+    const { formatExactCurrency } = useCurrency();
     return (
         <section className="recent-transactions-card">
             <div className="recent-transactions-header">
@@ -92,8 +89,9 @@ function RecentTransactions({ data = [] }) {
                                                 
                                             }`}>
                                             {isIncome ? "+" : "-"}
-                                            {formatVND(
-                                                transaction.amount
+                                            {formatExactCurrency(
+                                                transaction.original_amount ?? transaction.amount,
+                                                transaction.original_currency || "VND"
                                             )}
                                         </td>
                                     </tr>

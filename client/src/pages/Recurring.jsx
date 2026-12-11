@@ -10,6 +10,7 @@ import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 import useLanguage from "../hooks/useLanguage";
+import useCurrency from "../hooks/useCurrency";
 
 import {
     getRecurring,
@@ -48,6 +49,7 @@ function Recurring({
     onLogout,
 }) {
     const { t } = useLanguage();
+    const { formatCurrency } = useCurrency();
     const recurringFormRef = useRef(null);
 
     // Data states
@@ -821,9 +823,9 @@ const filteredRecurring = recurringTransactions.filter(
                                                         </td>
 
                                                         <td data-label={t("recurring.amount")}>
-                                                            {Number(
+                                                            {formatCurrency(
                                                                 recurring.amount
-                                                            ).toLocaleString("vi-VN")} ₫
+                                                            )}
                                                         </td>
 
                                                         <td data-label={t("recurring.frequency")}>

@@ -13,6 +13,7 @@ import {
 } from "./services/auth";
 
 import { useTheme } from "./contexts/ThemeContext";
+import useCurrency from "./hooks/useCurrency";
 import { getSettings } from "./services/api";
 import Sidebar from "./components/layout/Sidebar";
 import "./App.css";
@@ -165,6 +166,19 @@ function AuthLanguageSwitcher({ language, changeLanguage, t }) {
                             <span className="auth-language-circle">VI</span>
                             <span>{t("auth.vietnamese")}</span>
                         </button>
+
+                        <button
+                            type="button"
+                            className={`auth-language-option ${
+                                language === "th" ? "active" : ""
+                            }`}
+                            onClick={() => {
+                                changeLanguage("th");
+                                setIsOpen(false);
+                            }}>
+                            <span className="auth-language-circle">TH</span>
+                            <span>{t("auth.thai")}</span>
+                        </button>
                     </div>
                 )}
             </div>
@@ -175,6 +189,7 @@ function AuthLanguageSwitcher({ language, changeLanguage, t }) {
 function App() {
     const { language, changeLanguage, t } = useLanguage();
     const { setTheme } = useTheme();
+    const { setCurrency, setNumberFormat, setEnabledCurrencies } = useCurrency();
     const [user, setUser] = useState(null);
     const [activePage, setActivePage] = useState("dashboard");
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -266,9 +281,17 @@ function App() {
             }
         });
 
+        const handleProfileUpdated = (event) => {
+            if (isMounted && event.detail) {
+                setUser((previous) => ({ ...previous, ...event.detail }));
+            }
+        };
+        window.addEventListener("devo:profile-updated", handleProfileUpdated);
+
         return () => {
             isMounted = false;
             subscription?.unsubscribe();
+            window.removeEventListener("devo:profile-updated", handleProfileUpdated);
         };
     }, []);
 
@@ -280,9 +303,18 @@ function App() {
         getSettings()
             .then((result) => {
                 if (cancelled) return;
-                const savedTheme = result?.data?.settings?.theme;
-                if (savedTheme === "dark" || savedTheme === "light") {
-                    setTheme(savedTheme);
+                const saved = result?.data?.settings;
+                if (saved?.theme === "dark" || saved?.theme === "light") {
+                    setTheme(saved.theme);
+                }
+                if (saved?.currency) {
+                    setCurrency(saved.currency);
+                }
+                if (saved?.number_format) {
+                    setNumberFormat(saved.number_format);
+                }
+                if (Array.isArray(saved?.enabled_currencies) && saved.enabled_currencies.length > 0) {
+                    setEnabledCurrencies(saved.enabled_currencies);
                 }
             })
             .catch(() => {});
@@ -290,7 +322,7 @@ function App() {
         return () => {
             cancelled = true;
         };
-    }, [user, setTheme]);
+    }, [user, setTheme, setCurrency, setNumberFormat, setEnabledCurrencies]);
 
     // Handle Google OAuth login
     const handleGoogleLogin = async () => {

@@ -61,8 +61,9 @@ function Header({
         (notification) => !notification.read
     ).length;
 
+    const localeMap = { vi: "vi-VN", th: "th-TH", en: "en-US" };
     const today = new Intl.DateTimeFormat(
-        language === "vi" ? "vi-VN" : "en-US",
+        localeMap[language] || "en-US",
         {
             day: "2-digit",
             month: "long",
@@ -71,6 +72,7 @@ function Header({
     ).format(new Date());
 
     const username = user?.username || "User";
+    const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
 
     useEffect(() => {
         if (!activeDropdown) {
@@ -100,12 +102,24 @@ function Header({
             }
         };
 
+        const handleScroll = (event) => {
+            if (
+                headerActionsRef.current &&
+                headerActionsRef.current.contains(event.target)
+            ) {
+                return;
+            }
+            setActiveDropdown(null);
+        };
+
         document.addEventListener("mousedown", handleOutsideClick);
         document.addEventListener("keydown", handleEscape);
+        window.addEventListener("scroll", handleScroll, true);
 
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
             document.removeEventListener("keydown", handleEscape);
+            window.removeEventListener("scroll", handleScroll, true);
         };
     }, [activeDropdown]);
 
@@ -296,6 +310,22 @@ function Header({
                                 <span className="header-language-circle">VI</span>
                                 <span>{t("header.vietnamese")}</span>
                             </button>
+
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={language === "th"}
+                                className={`header-language-option ${
+                                    language === "th" ? "active" : ""
+                                }`}
+                                onClick={() => {
+                                    changeLanguage("th");
+                                    setActiveDropdown(null);
+                                }}
+                            >
+                                <span className="header-language-circle">TH</span>
+                                <span>{t("header.thai")}</span>
+                            </button>
                         </div>
                     )}
                 </div>
@@ -438,7 +468,16 @@ function Header({
                         aria-label={t("header.profileMenu")}
                     >
                         <span className="user-avatar" aria-hidden="true">
-                            {username.charAt(0).toUpperCase()}
+                            {user?.avatar_url && failedAvatarUrl !== user.avatar_url ? (
+                                <img
+                                    src={user.avatar_url}
+                                    alt=""
+                                    className="user-avatar-image"
+                                    onError={() => setFailedAvatarUrl(user.avatar_url)}
+                                />
+                            ) : (
+                                username.charAt(0).toUpperCase()
+                            )}
                         </span>
 
                         <span className="header-user-info">

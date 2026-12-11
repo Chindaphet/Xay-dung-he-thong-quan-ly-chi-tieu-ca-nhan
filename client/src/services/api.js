@@ -76,7 +76,7 @@ export const getDashboardOverview = async (startDate, endDate) => {
             supabase
                 .from("transactions")
                 .select(
-                    "transactions_id, category_id, payment_method_id, type, amount, description, transaction_date, created_at, categories(name, color, icon), payment_methods(name, type)"
+                    "*, categories(name, color, icon), payment_methods(name, type)"
                 )
                 .eq("user_id", userId)
                 .is("deleted_at", null)
@@ -91,10 +91,31 @@ export const getDashboardOverview = async (startDate, endDate) => {
     let totalExpenses = 0;
     const trendMap = new Map();
     const categoryMap = new Map();
+    const currencyMap = new Map();
 
     for (const row of rows || []) {
         const amt = toNum(row.amount);
+        const origCurrency = row.original_currency || "VND";
+        const origAmt = toNum(row.original_amount ?? row.amount);
         const dateKey = String(row.transaction_date).slice(0, 10);
+
+        if (!currencyMap.has(origCurrency)) {
+            currencyMap.set(origCurrency, {
+                currency: origCurrency,
+                total_income: 0,
+                total_expenses: 0,
+                net_balance: 0,
+                count: 0,
+            });
+        }
+        const currEntry = currencyMap.get(origCurrency);
+        currEntry.count += 1;
+        if (row.type === "income") {
+            currEntry.total_income += origAmt;
+        } else {
+            currEntry.total_expenses += origAmt;
+        }
+        currEntry.net_balance = currEntry.total_income - currEntry.total_expenses;
 
         if (!trendMap.has(dateKey)) {
             trendMap.set(dateKey, {
@@ -144,6 +165,9 @@ export const getDashboardOverview = async (startDate, endDate) => {
         payment_method_name: row.payment_methods?.name || null,
         type: row.type,
         amount: row.amount,
+        original_currency: row.original_currency || "VND",
+        original_amount: row.original_amount ?? row.amount,
+        exchange_rate: row.exchange_rate ?? 1,
         description: row.description,
         transaction_date: row.transaction_date,
         created_at: row.created_at,
@@ -161,6 +185,7 @@ export const getDashboardOverview = async (startDate, endDate) => {
             incomeExpenseTrend,
             expenseByCategory,
             recentTransactions,
+            currencyBreakdown: Array.from(currencyMap.values()),
         },
     };
 };
@@ -214,6 +239,11 @@ export const getTransactionById = async (transactionId) => {
     return { success: true, data: mapTransactionRow(data) };
 };
 
+const isMissingColumnError = (error) => {
+    const msg = String(error?.message || "");
+    return error?.code === "42703" || msg.includes("column") || msg.includes("schema cache");
+};
+
 export const createTransaction = async (transactionData) => {
     const userId = await getAuthUserId();
     const categoryId = toUuidOrNull(
@@ -225,7 +255,7 @@ export const createTransaction = async (transactionData) => {
         throw err;
     }
 
-    const payload = {
+    const basePayload = {
         user_id: userId,
         category_id: categoryId,
         payment_method_id: toUuidOrNull(
@@ -242,11 +272,35 @@ export const createTransaction = async (transactionData) => {
             ) || new Date().toISOString().slice(0, 10),
     };
 
-    const { data, error } = await supabase
+    const fullPayload = {
+        ...basePayload,
+        original_currency:
+            transactionData.original_currency ??
+            transactionData.originalCurrency ??
+            "VND",
+        original_amount: Number(
+            transactionData.original_amount ??
+                transactionData.originalAmount ??
+                transactionData.amount
+        ),
+        exchange_rate: Number(
+            transactionData.exchange_rate ?? transactionData.exchangeRate ?? 1
+        ),
+    };
+
+    let { data, error } = await supabase
         .from("transactions")
-        .insert(payload)
+        .insert(fullPayload)
         .select("*")
         .single();
+
+    if (error && isMissingColumnError(error)) {
+        ({ data, error } = await supabase
+            .from("transactions")
+            .insert(basePayload)
+            .select("*")
+            .single());
+    }
 
     if (error) throwSupabaseError(error, "Failed to create transaction.");
     return { success: true, data };
@@ -283,6 +337,30 @@ export const updateTransaction = async (transactionId, transactionData) => {
     if (transactionData.type !== undefined) updates.type = transactionData.type;
     if (transactionData.amount !== undefined)
         updates.amount = Number(transactionData.amount);
+    if (
+        transactionData.original_currency !== undefined ||
+        transactionData.originalCurrency !== undefined
+    ) {
+        updates.original_currency =
+            transactionData.original_currency ??
+            transactionData.originalCurrency;
+    }
+    if (
+        transactionData.original_amount !== undefined ||
+        transactionData.originalAmount !== undefined
+    ) {
+        updates.original_amount = Number(
+            transactionData.original_amount ?? transactionData.originalAmount
+        );
+    }
+    if (
+        transactionData.exchange_rate !== undefined ||
+        transactionData.exchangeRate !== undefined
+    ) {
+        updates.exchange_rate = Number(
+            transactionData.exchange_rate ?? transactionData.exchangeRate
+        );
+    }
     if (transactionData.description !== undefined)
         updates.description = transactionData.description || null;
     if (
@@ -293,7 +371,7 @@ export const updateTransaction = async (transactionId, transactionData) => {
             transactionData.transaction_date ?? transactionData.transactionDate;
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
         .from("transactions")
         .update(updates)
         .eq("user_id", userId)
@@ -301,6 +379,21 @@ export const updateTransaction = async (transactionId, transactionData) => {
         .is("deleted_at", null)
         .select("*")
         .single();
+
+    if (error && isMissingColumnError(error)) {
+        const fallbackUpdates = { ...updates };
+        delete fallbackUpdates.original_currency;
+        delete fallbackUpdates.original_amount;
+        delete fallbackUpdates.exchange_rate;
+        ({ data, error } = await supabase
+            .from("transactions")
+            .update(fallbackUpdates)
+            .eq("user_id", userId)
+            .eq("transactions_id", transactionId)
+            .is("deleted_at", null)
+            .select("*")
+            .single());
+    }
 
     if (error) throwSupabaseError(error, "Failed to update transaction.");
     return { success: true, data };
@@ -917,10 +1010,18 @@ export const getSmartAnalysis = async (startDate, endDate) => {
 
     for (const row of currentRows || []) {
         const amt = toNum(row.amount);
+        const monthKey = String(row.transaction_date).slice(0, 7);
+        if (!monthMap.has(monthKey)) {
+            monthMap.set(monthKey, { income: 0, expenses: 0 });
+        }
+        const monthEntry = monthMap.get(monthKey);
+
         if (row.type === "income") {
             totalIncome += amt;
+            monthEntry.income += amt;
         } else {
             totalExpenses += amt;
+            monthEntry.expenses += amt;
             const catId = row.category_id;
             if (!catMap.has(catId)) {
                 catMap.set(catId, {
@@ -932,9 +1033,6 @@ export const getSmartAnalysis = async (startDate, endDate) => {
                 });
             }
             catMap.get(catId).total_amount += amt;
-
-            const monthKey = String(row.transaction_date).slice(0, 7);
-            monthMap.set(monthKey, (monthMap.get(monthKey) || 0) + amt);
         }
     }
 
@@ -955,7 +1053,12 @@ export const getSmartAnalysis = async (startDate, endDate) => {
 
     const monthlyTrend = Array.from(monthMap.entries())
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([month, total_expenses]) => ({ month, total_expenses }));
+        .map(([month, values]) => ({
+            month,
+            income: values.income,
+            expenses: values.expenses,
+            total_expenses: values.expenses,
+        }));
 
     const expenseChange =
         previousExpenses === 0
@@ -1312,12 +1415,27 @@ export const updateSettings = async (settingsData) => {
         updates.currency = settingsData.currency;
     const numFmt = settingsData.number_format ?? settingsData.numberFormat;
     if (numFmt !== undefined) updates.number_format = numFmt;
+    const enabled =
+        settingsData.enabled_currencies ?? settingsData.enabledCurrencies;
+    if (Array.isArray(enabled) && enabled.length > 0) {
+        updates.enabled_currencies = enabled;
+    }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
         .from("user_settings")
         .upsert(updates, { onConflict: "user_id" })
         .select("*")
         .single();
+
+    if (error && isMissingColumnError(error) && updates.enabled_currencies) {
+        const fallbackUpdates = { ...updates };
+        delete fallbackUpdates.enabled_currencies;
+        ({ data, error } = await supabase
+            .from("user_settings")
+            .upsert(fallbackUpdates, { onConflict: "user_id" })
+            .select("*")
+            .single());
+    }
 
     if (error) throwSupabaseError(error, "Failed to update settings.");
     return { success: true, data: { settings: data } };

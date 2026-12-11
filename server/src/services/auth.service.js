@@ -33,7 +33,7 @@ const REFRESH_TOKEN_EXPIRES_IN_DAYS = 7;
 // Access token lifetime: 15 minutes
 const ACCESS_TOKEN_EXPIRES_IN_SECONDS = 900;
 
-// Password reset token lifetime: 30 minutes
+// Password reset token lifetime: 10 minutes
 const PASSWORD_RESET_EXPIRES_IN_MINUTES = 10;
 
 // Generic response to prevent account enumeration

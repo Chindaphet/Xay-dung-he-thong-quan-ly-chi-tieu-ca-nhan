@@ -6,306 +6,150 @@
 
 Trong cuộc sống hiện đại, việc quản lý tài chính cá nhân đóng vai trò quan trọng đối với mỗi người. Tuy nhiên, nhiều người vẫn gặp khó khăn trong việc theo dõi thu nhập, kiểm soát chi tiêu và lập kế hoạch sử dụng tiền một cách hợp lý.
 
-Xuất phát từ nhu cầu đó, đề tài **“Xây dựng hệ thống quản lý chi tiêu cá nhân”** được thực hiện nhằm xây dựng một ứng dụng web hỗ trợ người dùng quản lý các hoạt động tài chính cá nhân một cách thuận tiện và hiệu quả.
+Xuất phát từ nhu cầu đó, đề tài **“Xây dựng hệ thống quản lý chi tiêu cá nhân”** được thực hiện nhằm xây dựng một ứng dụng web hỗ trợ người dùng quản lý các hoạt động tài chính cá nhân một cách thuận tiện, trực quan và an toàn.
 
-Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và chi tiêu, quản lý danh mục, phương thức thanh toán, thiết lập ngân sách và theo dõi tình hình tài chính thông qua bảng điều khiển trực quan.
-
-Ngoài ra, hệ thống còn hỗ trợ nhiều ngôn ngữ và thiết kế giao diện tương thích với các thiết bị khác nhau, giúp người dùng dễ dàng truy cập và sử dụng.
+Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và chi tiêu, quản lý danh mục, phương thức thanh toán, thiết lập ngân sách, giao dịch định kỳ, phân tích tài chính thông minh, mô phỏng kịch bản chi tiêu (What-If Simulator), quy đổi tiền tệ theo tỷ giá thời gian thực và quản lý hồ sơ cá nhân kèm ảnh đại diện.
 
 ## 2. Mục tiêu của đề tài
 
-- Xây dựng hệ thống quản lý thu nhập và chi tiêu cá nhân trên nền tảng web.
-- Hỗ trợ người dùng theo dõi và kiểm soát các khoản thu chi.
-- Cung cấp các công cụ quản lý ngân sách và giao dịch định kỳ.
-- Thống kê và trực quan hóa dữ liệu tài chính thông qua biểu đồ.
-- Xây dựng giao diện thân thiện, dễ sử dụng và tương thích với nhiều thiết bị.
-- Hỗ trợ nhiều ngôn ngữ nhằm nâng cao khả năng tiếp cận của người dùng.
+- Xây dựng hệ thống quản lý thu nhập và chi tiêu cá nhân trên nền tảng web hiện đại.
+- Hỗ trợ người dùng theo dõi, phân loại và kiểm soát các khoản thu chi, ngân sách và giao dịch định kỳ.
+- Trực quan hóa dữ liệu tài chính qua biểu đồ, phân tích thông minh và công cụ mô phỏng kịch bản.
+- Hỗ trợ đa ngôn ngữ (Tiếng Việt, Tiếng Anh, Tiếng Thái) và quy đổi đa tiền tệ (VND, USD, THB) theo tỷ giá thời gian thực.
+- Đảm bảo bảo mật dữ liệu người dùng (Row Level Security trên Supabase, JWT + Rate Limiting trên backend Express).
 
 ## 3. Các chức năng chính
 
-### 3.1. Quản lý tài khoản người dùng
-- Đăng ký tài khoản mới.
-- Đăng nhập và đăng xuất.
-- Xác thực người dùng bằng JSON Web Token (JWT).
-- Làm mới Access Token bằng Refresh Token.
-- Quản lý thông tin cá nhân.
-- Hỗ trợ khôi phục mật khẩu thông qua email.
+### 3.1. Quản lý tài khoản và hồ sơ cá nhân
+- Đăng ký, đăng nhập (email/username hoặc Google OAuth) và đăng xuất.
+- Khôi phục mật khẩu qua email và đổi mật khẩu trong cài đặt.
+- Chỉnh sửa thông tin cá nhân và **tải lên / thay đổi / xóa ảnh đại diện** (JPG, PNG, WebP ≤ 2 MB lưu trên Supabase Storage).
 
-### 3.2. Quản lý giao dịch (Transaction Management)
-- Thêm giao dịch thu nhập và chi tiêu.
-- Chỉnh sửa thông tin giao dịch.
-- Xóa giao dịch.
-- Theo dõi số tiền, ngày giao dịch, danh mục và phương thức thanh toán.
-- Quản lý lịch sử giao dịch của từng người dùng.
+### 3.2. Quản lý giao dịch (Transactions)
+- Thêm, chỉnh sửa, xóa và tìm kiếm/lọc giao dịch thu nhập – chi tiêu theo thời gian, danh mục, loại giao dịch và phương thức thanh toán.
 
-### 3.3. Quản lý danh mục (Category Management)
-- Tạo danh mục thu nhập và chi tiêu.
-- Chỉnh sửa thông tin danh mục.
-- Xóa danh mục.
-- Phân loại giao dịch theo từng danh mục.
-- Tùy chỉnh màu sắc và biểu tượng danh mục.
+### 3.3. Quản lý danh mục & phương thức thanh toán
+- Tạo, chỉnh sửa, bật/tắt và xóa danh mục thu chi (kèm màu sắc và biểu tượng).
+- Quản lý các phương thức thanh toán (tiền mặt, chuyển khoản, thẻ tín dụng, thẻ ghi nợ, ví điện tử).
 
-### 3.4. Quản lý phương thức thanh toán (Payment Method Management)
-- Thêm phương thức thanh toán.
-- Chỉnh sửa thông tin phương thức thanh toán.
-- Quản lý trạng thái hoạt động của phương thức thanh toán.
-- Hỗ trợ nhiều hình thức thanh toán như tiền mặt, chuyển khoản ngân hàng, thẻ tín dụng, thẻ ghi nợ và ví điện tử.
+### 3.4. Bảng điều khiển (Dashboard)
+- Thống kê tổng thu nhập, tổng chi tiêu, số dư ròng và tỷ lệ tiết kiệm theo khoảng thời gian.
+- Biểu đồ cột so sánh thu nhập – chi tiêu (theo tháng/tuần), biểu đồ tròn chi tiêu theo danh mục và bảng giao dịch gần đây.
 
-### 3.5. Bảng điều khiển (Dashboard)
-- Hiển thị tổng thu nhập.
-- Hiển thị tổng chi tiêu.
-- Tính toán số dư thu chi.
-- Thống kê thu nhập và chi tiêu theo thời gian.
-- Hiển thị biểu đồ phân tích chi tiêu theo danh mục.
-- Hiển thị các giao dịch gần đây.
+### 3.5. Quản lý ngân sách (Budget) & Giao dịch định kỳ (Recurring)
+- Thiết lập ngân sách tổng theo tháng và hạn mức cho từng danh mục, cảnh báo khi vượt ngân sách.
+- Tạo và quản lý giao dịch định kỳ (hàng ngày, hàng tuần, hàng tháng, hàng năm) với cơ chế tự động sinh giao dịch đến hạn.
 
-### 3.6. Quản lý ngân sách (Budget Management)
-- Thiết lập ngân sách chi tiêu.
-- Theo dõi số tiền đã sử dụng.
-- Theo dõi số tiền còn lại trong ngân sách.
-- Quản lý ngân sách theo danh mục và thời gian.
+### 3.6. Phân tích thông minh (Smart Analysis) & Mô phỏng kịch bản (What-If Simulator)
+- Phân tích xu hướng chi tiêu, điểm sức khỏe tài chính và gợi ý tối ưu.
+- Mô phỏng tác động khi cắt giảm chi tiêu theo danh mục hoặc điều chỉnh ngân sách/mục tiêu tiết kiệm.
 
-### 3.7. Quản lý giao dịch định kỳ (Recurring Transactions)
-- Tạo giao dịch thu nhập hoặc chi tiêu định kỳ.
-- Hỗ trợ chu kỳ hàng ngày, hàng tuần, hàng tháng và hàng năm.
-- Thiết lập ngày bắt đầu và ngày kết thúc.
-- Tự động xử lý các giao dịch đến hạn theo lịch.
-- Quản lý trạng thái hoạt động của giao dịch định kỳ.
-
-### 3.8. Hỗ trợ đa ngôn ngữ (Multi-language Support)
-Hệ thống hỗ trợ bốn ngôn ngữ:
-- Tiếng Việt (Vietnamese).
-- Tiếng Anh (English).
-
-### 3.9. Thiết kế giao diện đáp ứng (Responsive Design)
-- Hỗ trợ màn hình máy tính (Desktop).
-- Hỗ trợ máy tính bảng (Tablet).
-- Hỗ trợ điện thoại di động (Mobile).
-- Điều chỉnh bố cục giao diện phù hợp với kích thước màn hình.
+### 3.7. Đa ngôn ngữ, Giao diện Sáng/Tối & Quy đổi tiền tệ thời gian thực
+- Hỗ trợ 3 ngôn ngữ đầy đủ: **Tiếng Việt (`vi`)**, **Tiếng Anh (`en`)**, **Tiếng Thái (`th`)**.
+- Chuyển đổi chế độ Sáng/Tối (Light/Dark Mode) và tương thích đa thiết bị (Desktop, Tablet, Mobile).
+- Hỗ trợ hiển thị theo **VND**, **USD**, **THB** với **tỷ giá hối đoái thời gian thực** lấy từ ExchangeRate-API (`open.er-api.com`, dự phòng jsDelivr Currency API) và bộ nhớ đệm 1 giờ kèm nút làm mới thủ công trong phần Cài đặt.
 
 ## 4. Công nghệ sử dụng
 
-### 4.1. Frontend
+### 4.1. Frontend (`client/`)
 | Công nghệ | Mục đích sử dụng |
 |---|---|
-| React | Xây dựng giao diện người dùng |
-| Vite | Công cụ phát triển và đóng gói ứng dụng |
-| JavaScript | Xử lý logic phía giao diện |
-| CSS | Thiết kế và định dạng giao diện |
-| i18next | Hỗ trợ đa ngôn ngữ |
+| React 19 + Vite 8 | Xây dựng giao diện SPA tốc độ cao, code-splitting theo trang |
+| `@supabase/supabase-js` | Xác thực (Auth + Google OAuth), truy vấn Postgres (RLS) và lưu trữ ảnh đại diện (Storage) |
+| Chart.js (`react-chartjs-2`) & Recharts | Trực quan hóa dữ liệu tài chính |
+| Lucide React | Bộ biểu tượng nhất quán |
+| ExchangeRate-API (`open.er-api.com`) | Cung cấp tỷ giá quy đổi VND / USD / THB thời gian thực |
 
-### 4.2. Backend
+### 4.2. Backend REST & Worker (`server/` – tùy chọn độc lập)
 | Công nghệ | Mục đích sử dụng |
 |---|---|
-| Node.js | Môi trường chạy JavaScript phía máy chủ |
-| Express.js | Xây dựng RESTful API |
-| PostgreSQL | Hệ quản trị cơ sở dữ liệu |
-| pg | Kết nối và truy vấn PostgreSQL |
-| JSON Web Token (JWT) | Xác thực và quản lý phiên đăng nhập |
-| bcrypt | Mã hóa mật khẩu |
-| Nodemailer | Gửi email khôi phục mật khẩu |
-| dotenv | Quản lý biến môi trường |
-| Helmet | Tăng cường bảo mật HTTP Header |
-| CORS | Kiểm soát quyền truy cập tài nguyên giữa các nguồn |
+| Node.js + Express 5 | Xây dựng RESTful API theo kiến trúc phân lớp (routes → controllers → services → repositories → validators) |
+| PostgreSQL (`pg`) | Lưu trữ dữ liệu quan hệ |
+| JWT (`jsonwebtoken`) + `bcrypt` | Xác thực Access/Refresh Token và băm mật khẩu |
+| `helmet`, `cors`, `express-rate-limit` | Bảo mật HTTP headers, kiểm soát nguồn gốc và chống brute-force |
+| `node-cron` + `nodemailer` | Xử lý giao dịch định kỳ, Gamification Worker và gửi email |
 
 ## 5. Cấu trúc thư mục dự án
 
 ```text
 Xay-dung-he-thong-quan-ly-chi-tieu-ca-nhan/
-│
-├── client/
+├── .github/workflows/           # CI kiểm thử tự động (graceful shutdown & integration)
+├── client/                      # Ứng dụng web React + Vite
 │   ├── public/
 │   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   │   ├── dashboard/
-│   │   │   └── layout/
-│   │   ├── contexts/
-│   │   ├── hooks/
-│   │   ├── locales/
-│   │   │   ├── en/
-│   │   │   └── vi/
-│   │   ├── pages/
-│   │   ├── services/
+│   │   ├── components/          # common/, dashboard/, layout/
+│   │   ├── contexts/            # LanguageContext, ThemeContext, CurrencyContext
+│   │   ├── hooks/               # useLanguage, useCurrency
+│   │   ├── locales/             # en/, vi/, th/, languages.js
+│   │   ├── pages/               # Dashboard, Transactions, Budget, Recurring, SmartAnalysis, WhatIfSimulator, ...
+│   │   ├── services/            # supabase.js, auth.js, api.js, exchangeRates.js
 │   │   └── styles/
+│   ├── .env.example
 │   ├── package.json
 │   └── vite.config.js
-│
-├── server/
-│   ├── database/
-│   │   └── migrations/
-│   │       └── 001_initial_schema.sql
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── jobs/
-│   │   ├── middlewares/
-│   │   ├── repositories/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── utils/
-│   │   └── validators/
-│   ├── package.json
-│   └── test_email.js
-│
+├── server/                      # Backend Express + PostgreSQL (tùy chọn)
+│   ├── database/migrations/     # 001_initial_schema.sql
+│   ├── src/                     # config/, controllers/, jobs/, middlewares/, repositories/, routes/, services/, utils/, validators/, workers/
+│   ├── tests/                   # Unit & integration tests (node --test)
+│   └── package.json
+├── supabase_schema.sql          # Tệp SQL duy nhất khởi tạo toàn bộ DB Supabase (bảng, RLS, RPC, avatar storage, đa tiền tệ)
 ├── .env.example
-├── .gitignore
-├── package.json
-├── project-structure.txt
-├── test_db.js
 └── README.md
 ```
 
-### Mô tả các thư mục chính
-
-**Frontend (`client/src`):**
-- `assets/`: Lưu trữ hình ảnh và tài nguyên giao diện.
-- `components/`: Chứa các thành phần giao diện có thể tái sử dụng.
-- `contexts/`: Quản lý trạng thái và ngữ cảnh dùng chung.
-- `hooks/`: Chứa các Custom Hooks.
-- `locales/`: Chứa nội dung dịch thuật của các ngôn ngữ.
-- `pages/`: Chứa các trang chức năng của hệ thống.
-- `services/`: Xử lý các yêu cầu kết nối đến Backend.
-- `styles/`: Chứa các tệp CSS của giao diện.
-
-**Backend (`server/src`):**
-- `config/`: Cấu hình kết nối cơ sở dữ liệu.
-- `controllers/`: Tiếp nhận và xử lý các yêu cầu API.
-- `jobs/`: Xử lý các tác vụ chạy theo lịch.
-- `middlewares/`: Xử lý xác thực và các chức năng trung gian.
-- `repositories/`: Thực hiện truy vấn và thao tác dữ liệu.
-- `routes/`: Định nghĩa các tuyến API.
-- `services/`: Xử lý logic nghiệp vụ.
-- `utils/`: Chứa các hàm tiện ích.
-- `validators/`: Kiểm tra và xác thực dữ liệu đầu vào.
-
 ## 6. Yêu cầu môi trường
 
-Để cài đặt và chạy dự án, cần chuẩn bị:
-
-- Node.js.
-- npm.
-- PostgreSQL.
-- Git.
-- Visual Studio Code hoặc trình soạn thảo mã nguồn tương đương.
-- pgAdmin 4 (khuyến nghị để quản lý cơ sở dữ liệu).
+- **Node.js** 20 trở lên và **npm**
+- Một dự án **[Supabase](https://supabase.com)** (Auth + PostgreSQL + Storage)
+- **PostgreSQL** cục bộ (chỉ cần nếu chạy thêm backend Express trong thư mục `server/`)
 
 ## 7. Hướng dẫn cài đặt và chạy dự án
 
-### Bước 1. Cài đặt các thư viện cần thiết
+### Bước 1. Khởi tạo cơ sở dữ liệu trên Supabase
+Mở **Supabase Dashboard → SQL Editor** và chạy **duy nhất tệp `supabase_schema.sql`** (tệp đã gộp đầy đủ bảng, chính sách RLS, trigger đồng bộ tài khoản, RPC đăng nhập username, giao dịch định kỳ, bucket `avatars` cho ảnh đại diện và hỗ trợ đa tiền tệ; an toàn khi chạy lại nhiều lần).
 
-Cài đặt thư viện cho Backend:
-
-```bash
-cd server
-npm install
-```
-
-Cài đặt thư viện cho Frontend bằng một Terminal khác:
-
-```bash
+### Bước 2. Cấu hình và chạy Frontend (`client/`)
+```powershell
 cd client
+Copy-Item .env.example .env
+# Điền VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY vào client/.env
 npm install
+npm run dev
+```
+Truy cập ứng dụng tại: `http://localhost:9165`
+
+### Bước 3. Kiểm tra mã nguồn & build sản phẩm
+```powershell
+cd client
+npm run lint
+npm run build
 ```
 
-### Bước 3. Cấu hình biến môi trường
-
-Quay lại thư mục gốc của dự án và tạo tệp `.env` từ tệp mẫu `.env.example`.
-
-Trên Windows PowerShell:
-
+### Bước 4. Chạy Backend Express & kiểm thử (tùy chọn)
 ```powershell
 Copy-Item .env.example .env
-```
-
-Mở tệp `.env` và cập nhật các thông tin phù hợp với môi trường của máy tính:
-
-- Thông tin kết nối PostgreSQL.
-- JWT Secret.
-- Thời gian hết hạn Access Token.
-- Địa chỉ Frontend.
-- Cấu hình Gmail SMTP.
-- Múi giờ của ứng dụng.
-
-**Lưu ý:** Không chia sẻ hoặc đưa tệp `.env` chứa thông tin bí mật lên GitHub.
-
-### Bước 4. Tạo cơ sở dữ liệu
-
-1. Mở PostgreSQL bằng pgAdmin 4.
-2. Tạo cơ sở dữ liệu mới với tên:
-
-```text
-personal_expense
-```
-
-3. Mở Query Tool của cơ sở dữ liệu vừa tạo.
-4. Mở tệp SQL:
-
-```text
-server/database/migrations/001_initial_schema.sql
-```
-
-5. Thực thi toàn bộ câu lệnh SQL để khởi tạo cấu trúc cơ sở dữ liệu.
-
-### Bước 5. Khởi động Backend
-
-Mở Terminal thứ nhất:
-
-```powershell
+# Cập nhật thông tin PostgreSQL, JWT_SECRET, SMTP trong .env
 cd server
+npm install
+npm test
 npm run dev
 ```
+Backend mặc định chạy tại `http://localhost:6116` (kiểm tra tại `/api/health`).
 
-Backend sử dụng địa chỉ:
+## 8. Bảo mật
 
-```text
-http://localhost:6116
-```
-
-Kiểm tra trạng thái hoạt động của API:
-
-```text
-http://localhost:6116/api/health
-```
-
-### Bước 6. Khởi động Frontend
-
-Mở Terminal thứ hai:
-
-```powershell
-cd client
-npm run dev
-```
-
-Frontend sử dụng địa chỉ:
-
-```text
-http://localhost:9165
-```
-
-Mở trình duyệt và truy cập địa chỉ Frontend để sử dụng hệ thống.
-
-## 8. Cấu hình bảo mật
-
-Hệ thống sử dụng một số cơ chế nhằm tăng cường bảo mật:
-
-- Mật khẩu người dùng được mã hóa bằng bcrypt.
-- Xác thực bằng Access Token và Refresh Token.
-- Kiểm tra quyền sở hữu dữ liệu theo tài khoản người dùng.
-- Sử dụng Middleware để xác thực các yêu cầu API.
-- Sử dụng Helmet để thiết lập các HTTP Security Headers.
-- Sử dụng CORS để kiểm soát nguồn truy cập.
-- Các thông tin nhạy cảm được quản lý thông qua biến môi trường.
+- **Supabase Row Level Security (RLS):** Mỗi người dùng chỉ đọc/ghi được dữ liệu và thư mục ảnh đại diện (`<user_id>/`) của chính mình.
+- **Không lưu khóa bí mật trong mã nguồn:** Các tệp `.env` được loại trừ qua `.gitignore`.
+- **Backend Express:** Mã hóa mật khẩu bằng `bcrypt` (cost 12), Access Token ngắn hạn kèm Refresh Token băm, `helmet`, `cors`, giới hạn kích thước request (`100kb`) và `express-rate-limit` chống brute-force.
 
 ## 9. Ngôn ngữ hỗ trợ
 
 | Mã ngôn ngữ | Ngôn ngữ |
 |---|---|
-| vi | Tiếng Việt |
-| en | Tiếng Anh |
+| `vi` | Tiếng Việt |
+| `en` | Tiếng Anh (English) |
+| `th` | Tiếng Thái (ไทย) |
 
 ## 10. Trạng thái dự án
 
-Dự án được xây dựng nhằm phục vụ mục đích học tập và nghiên cứu trong khuôn khổ đồ án học thuật.
-
-Các chức năng của hệ thống đang được phát triển, kiểm thử và hoàn thiện.
+Dự án được xây dựng phục vụ đồ án học thuật, đã hoàn thiện đầy đủ các chức năng cốt lõi, kiểm thử tự động (unit tests & CI) và sẵn sàng triển khai thực tế.

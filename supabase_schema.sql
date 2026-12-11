@@ -528,11 +528,13 @@ BEGIN
 
         WHILE v_next_date <= CURRENT_DATE AND (rec.end_date IS NULL OR v_next_date <= rec.end_date) LOOP
             INSERT INTO public.transactions (
-                user_id, category_id, payment_method_id, type, amount, description,
-                transaction_date, recurring_id, recurring_occurrence_date
+                user_id, category_id, payment_method_id, type, amount,
+                original_currency, original_amount, exchange_rate,
+                description, transaction_date, recurring_id, recurring_occurrence_date
             ) VALUES (
-                rec.user_id, rec.category_id, rec.payment_method_id, rec.type, rec.amount, rec.description,
-                v_next_date, rec.recurring_id, v_next_date
+                rec.user_id, rec.category_id, rec.payment_method_id, rec.type, rec.amount,
+                'VND', rec.amount, 1,
+                rec.description, v_next_date, rec.recurring_id, v_next_date
             )
             ON CONFLICT (recurring_id, recurring_occurrence_date) DO NOTHING;
 
@@ -601,3 +603,102 @@ CREATE POLICY "support_tickets_select_own"
 CREATE POLICY "support_tickets_insert_own"
     ON public.support_tickets FOR INSERT
     WITH CHECK (auth.uid() = user_id);
+
+
+-- ----------------------------------------------------------------------------
+-- 14. AVATAR STORAGE (Profile Photos: JPG/PNG/WebP <= 2 MB)
+-- ----------------------------------------------------------------------------
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'avatars',
+    'avatars',
+    true,
+    2097152,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO UPDATE
+SET public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS "avatars_select_own" ON storage.objects;
+CREATE POLICY "avatars_select_own" ON storage.objects
+    FOR SELECT TO authenticated
+    USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+DROP POLICY IF EXISTS "avatars_insert_own" ON storage.objects;
+CREATE POLICY "avatars_insert_own" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+DROP POLICY IF EXISTS "avatars_update_own" ON storage.objects;
+CREATE POLICY "avatars_update_own" ON storage.objects
+    FOR UPDATE TO authenticated
+    USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text)
+    WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+DROP POLICY IF EXISTS "avatars_delete_own" ON storage.objects;
+CREATE POLICY "avatars_delete_own" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ----------------------------------------------------------------------------
+-- 15. MULTI-CURRENCY SUPPORT (Per-User Active Currencies & Original Amounts)
+-- ----------------------------------------------------------------------------
+ALTER TABLE public.user_settings
+    ADD COLUMN IF NOT EXISTS enabled_currencies text[] NOT NULL DEFAULT ARRAY['VND'];
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'ck_user_settings_enabled_currencies'
+    ) THEN
+        ALTER TABLE public.user_settings
+            ADD CONSTRAINT ck_user_settings_enabled_currencies
+            CHECK (
+                cardinality(enabled_currencies) >= 1
+                AND enabled_currencies <@ ARRAY['VND', 'USD', 'THB']::text[]
+            );
+    END IF;
+END $$;
+
+ALTER TABLE public.transactions
+    ADD COLUMN IF NOT EXISTS original_currency character varying(10) NOT NULL DEFAULT 'VND';
+
+ALTER TABLE public.transactions
+    ADD COLUMN IF NOT EXISTS original_amount numeric(15,2);
+
+ALTER TABLE public.transactions
+    ADD COLUMN IF NOT EXISTS exchange_rate numeric(18,6) NOT NULL DEFAULT 1;
+
+UPDATE public.transactions
+SET original_amount = amount
+WHERE original_amount IS NULL;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'ck_transactions_original_currency'
+    ) THEN
+        ALTER TABLE public.transactions
+            ADD CONSTRAINT ck_transactions_original_currency
+            CHECK (original_currency IN ('VND', 'USD', 'THB'));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'ck_transactions_original_amount'
+    ) THEN
+        ALTER TABLE public.transactions
+            ADD CONSTRAINT ck_transactions_original_amount
+            CHECK (original_amount IS NULL OR original_amount > 0);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'ck_transactions_exchange_rate'
+    ) THEN
+        ALTER TABLE public.transactions
+            ADD CONSTRAINT ck_transactions_exchange_rate
+            CHECK (exchange_rate > 0);
+    END IF;
+END $$;

@@ -1,9 +1,9 @@
 
 :root {
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "Inter", "Noto Sans Thai", "Segoe UI", Roboto, Arial, sans-serif;
 
-  color: #27213b;
-  background: #f8f7fc;
+  color: var(--text-primary);
+  background: var(--background);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -25,6 +25,8 @@
   --text-muted: #9b95aa;
 
   --border: #eae6f3;
+  --border-color: var(--border);
+  --card-border: var(--border);
 
   --success: #24a77a;
   --danger: #e45d76;
@@ -37,7 +39,7 @@
   --tint-primary: #f5f3ff;
 
   --shadow:
-    0 4px 20px rgba(43, 31, 79, 0.05);
+    0 4px 20px rgba(0, 0, 0, 0.05);
 
   font-optical-sizing: auto;
 }
@@ -70,7 +72,7 @@ button,
 input,
 select,
 textarea {
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "Inter", "Noto Sans Thai", "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 button,
@@ -128,7 +130,7 @@ h4 {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(118, 82, 213, 0.3);
+  outline: 3px solid color-mix(in srgb, var(--primary) 30%, transparent);
   outline-offset: 2px;
 }
 
@@ -152,6 +154,9 @@ h4 {
 
   --border: #312c42;
 
+  --success: #2ec995;
+  --danger: #f06a84;
+
   --primary-light: rgba(118, 82, 213, 0.18);
 
   --tint-success: rgba(36, 167, 122, 0.16);
@@ -173,4 +178,677 @@ select {
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
+}
+
+.user-avatar-image {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* Reusable Confirm Modal */
+.confirm-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+.confirm-modal {
+    width: 100%;
+    max-width: 420px;
+    padding: 24px;
+    border-radius: 16px;
+    background: var(--surface, #ffffff);
+    color: var(--text-primary, #111827);
+    border: 1px solid var(--border, #e5e7eb);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+}
+
+.confirm-modal h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.confirm-modal p {
+    margin: 0 0 20px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted, #6b7280);
+}
+
+.confirm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.confirm-modal-cancel,
+.confirm-modal-danger {
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.confirm-modal-cancel {
+    background: transparent;
+    color: var(--text-primary, #111827);
+    border-color: var(--border, #d1d5db);
+}
+
+.confirm-modal-cancel:hover:not(:disabled) {
+    background: var(--surface-alt, rgba(148, 163, 184, 0.12));
+}
+
+.confirm-modal-danger {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.confirm-modal-danger:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.confirm-modal-cancel:disabled,
+.confirm-modal-danger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Currency Breakdown Card */
+.currency-breakdown-card {
+    margin-top: 20px;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.currency-breakdown-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.currency-breakdown-header p {
+    margin: 4px 0 16px;
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.currency-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.currency-breakdown-item {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+}
+
+.currency-breakdown-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.currency-breakdown-badge {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.currency-breakdown-count {
+    font-size: 12px;
+    color: var(--text-muted, #6b7280);
+}
+
+.currency-breakdown-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.currency-breakdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.currency-breakdown-row span {
+    color: var(--text-muted, #6b7280);
+}
+
+.currency-breakdown-row.cb-net-row {
+    padding-top: 6px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+}
+
+.cb-income {
+    color: var(--success);
+}
+
+.cb-expense {
+    color: var(--danger);
+}
+
+.transaction-amount-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.transaction-amount-input-row > input {
+    flex: 1;
+    min-width: 0;
+}
+
+.transaction-currency-select {
+    width: 96px;
+    flex-shrink: 0;
+}
+
+.dashboard-sections .currency-breakdown-card {
+    margin-top: 0;
+}
+
+/* Tabular numerals for crisp financial alignment */
+.summary-card-amount,
+.currency-breakdown-row strong,
+.amount-column,
+.doughnut-center strong,
+.category-detail-values strong,
+.settings-rate-pill strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Accessible keyboard focus ring */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Semantic KPI amount colors */
+.summary-card-amount.amount-positive {
+    color: var(--success);
+}
+
+.summary-card-amount.amount-negative {
+    color: var(--danger);
+}
+/* ========================================
+   COLOR PALETTE THEMES (UI/UX Pro Max)
+======================================== */
+
+/* 1. Trust Ocean Blue */
+:root[data-palette="ocean"] {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-light: #dbeafe;
+    --background: #f8fafc;
+    --surface: #ffffff;
+    --card-background: #ffffff;
+    --surface-muted: #f1f5f9;
+    --surface-hover: #eff6ff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --tint-primary: #eff6ff;
+}
+
+:root[data-theme="dark"][data-palette="ocean"] {
+    --primary: #3b82f6;
+    --primary-dark: #2563eb;
+    --primary-light: rgba(59, 130, 246, 0.2);
+    --background: #0f172a;
+    --surface: #192134;
+    --card-background: #192134;
+    --surface-muted: #1e293b;
+    --surface-hover: #243147;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: #26334d;
+    --tint-primary: rgba(59, 130, 246, 0.18);
+}
+
+/* 2. Emerald Wealth */
+:root[data-palette="emerald"] {
+    --primary: #059669;
+    --primary-dark: #047857;
+    --primary-light: #d1fae5;
+    --background: #f4fbf8;
+    --surface: #ffffff;
+    --card-background: #ffffff;
+    --surface-muted: #ecfdf5;
+    --surface-hover: #e6f7ef;
+    --text-primary: #06281e;
+    --text-secondary: #4b635a;
+    --text-muted: #6b877d;
+    --border: #d7ebe2;
+    --tint-primary: #ecfdf5;
+}
+
+:root[data-theme="dark"][data-palette="emerald"] {
+    --primary: #10b981;
+    --primary-dark: #059669;
+    --primary-light: rgba(16, 185, 129, 0.2);
+    --background: #07110e;
+    --surface: #0f1d18;
+    --card-background: #0f1d18;
+    --surface-muted: #162922;
+    --surface-hover: #1b332b;
+    --text-primary: #ecfdf5;
+    --text-secondary: #9db8ae;
+    --text-muted: #6b877d;
+    --border: #1e382f;
+    --tint-primary: rgba(16, 185, 129, 0.18);
+}
+
+/* 3. Executive Navy & Gold */
+:root[data-palette="gold"] {
+    --primary: #b45309;
+    --primary-dark: #92400e;
+    --primary-light: #fef3c7;
+    --background: #f8fafc;
+    --surface: #ffffff;
+    --card-background: #ffffff;
+    --surface-muted: #f1f5f9;
+    --surface-hover: #fef9eb;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --tint-primary: #fffbeb;
+}
+
+:root[data-theme="dark"][data-palette="gold"] {
+    --primary: #d97706;
+    --primary-dark: #b45309;
+    --primary-light: rgba(217, 119, 6, 0.2);
+    --background: #0b1120;
+    --surface: #151d30;
+    --card-background: #151d30;
+    --surface-muted: #1e2940;
+    --surface-hover: #25334f;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: #26334d;
+    --tint-primary: rgba(217, 119, 6, 0.2);
+}
+
+/* 4. Swiss Minimalist Monochrome */
+:root[data-palette="minimal"] {
+    --primary: #18181b;
+    --primary-dark: #09090b;
+    --primary-light: #f4f4f5;
+    --background: #fafafa;
+    --surface: #ffffff;
+    --card-background: #ffffff;
+    --surface-muted: #f4f4f5;
+    --surface-hover: #ececef;
+    --text-primary: #09090b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --border: #e4e4e7;
+    --tint-primary: #f4f4f5;
+}
+
+:root[data-theme="dark"][data-palette="minimal"] {
+    --primary: #52525b;
+    --primary-dark: #3f3f46;
+    --primary-light: rgba(255, 255, 255, 0.12);
+    --background: #09090b;
+    --surface: #141417;
+    --card-background: #141417;
+    --surface-muted: #1e1e24;
+    --surface-hover: #27272f;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --border: #27272a;
+    --tint-primary: rgba(255, 255, 255, 0.1);
+}
+
+/* ============================================================
+   PRO UI/UX DESIGN SYSTEM POLISH (Buttons, Controls & Depth)
+   Preserves all layouts while unifying tactile craft across
+   all 5 palettes and both Light & Dark modes.
+============================================================ */
+
+/* 1. Primary CTA Buttons — subtle sheen, depth shadow & tactile press */
+.add-transaction-button,
+.save-transaction-button,
+.category-save-button,
+.add-category-button,
+.save-recurring-button,
+.add-recurring-button,
+.budget-add-category-button,
+.budget-save-button,
+.profile-edit-button,
+.profile-save-button,
+.settings-save-button,
+.add-payment-method-button,
+.save-payment-method-button,
+.simulator-run-button,
+.auth-submit-button {
+    position: relative;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary) 88%, #ffffff) 0%,
+        var(--primary) 100%
+    );
+    color: #ffffff;
+    border: 1px solid color-mix(in srgb, var(--primary) 78%, #ffffff);
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 1px 2px rgba(0, 0, 0, 0.16),
+        0 4px 12px color-mix(in srgb, var(--primary) 28%, transparent);
+    transition:
+        transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 160ms ease,
+        filter 160ms ease;
+}
+
+.add-transaction-button:hover:not(:disabled),
+.save-transaction-button:hover:not(:disabled),
+.category-save-button:hover:not(:disabled),
+.add-category-button:hover:not(:disabled),
+.save-recurring-button:hover:not(:disabled),
+.add-recurring-button:hover:not(:disabled),
+.budget-add-category-button:hover:not(:disabled),
+.budget-save-button:hover:not(:disabled),
+.profile-edit-button:hover:not(:disabled),
+.profile-save-button:hover:not(:disabled),
+.settings-save-button:hover:not(:disabled),
+.add-payment-method-button:hover:not(:disabled),
+.save-payment-method-button:hover:not(:disabled),
+.simulator-run-button:hover:not(:disabled),
+.auth-submit-button:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 2px 4px rgba(0, 0, 0, 0.2),
+        0 8px 20px color-mix(in srgb, var(--primary) 36%, transparent);
+}
+
+.add-transaction-button:active:not(:disabled),
+.save-transaction-button:active:not(:disabled),
+.category-save-button:active:not(:disabled),
+.add-category-button:active:not(:disabled),
+.save-recurring-button:active:not(:disabled),
+.add-recurring-button:active:not(:disabled),
+.budget-add-category-button:active:not(:disabled),
+.budget-save-button:active:not(:disabled),
+.profile-edit-button:active:not(:disabled),
+.profile-save-button:active:not(:disabled),
+.settings-save-button:active:not(:disabled),
+.add-payment-method-button:active:not(:disabled),
+.save-payment-method-button:active:not(:disabled),
+.simulator-run-button:active:not(:disabled),
+.auth-submit-button:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+    filter: brightness(0.97);
+}
+
+/* 2. Secondary / Cancel / Ghost Buttons */
+.cancel-transaction-button,
+.category-cancel-button,
+.cancel-recurring-button,
+.profile-cancel-button,
+.confirm-modal-cancel,
+.transaction-form-header button,
+.settings-rates-refresh {
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-weight: 500;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition:
+        background 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+}
+
+.cancel-transaction-button:hover:not(:disabled),
+.category-cancel-button:hover:not(:disabled),
+.cancel-recurring-button:hover:not(:disabled),
+.profile-cancel-button:hover:not(:disabled),
+.confirm-modal-cancel:hover:not(:disabled),
+.transaction-form-header button:hover:not(:disabled),
+.settings-rates-refresh:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: color-mix(in srgb, var(--text-secondary) 40%, var(--border));
+    color: var(--text-primary);
+    transform: translateY(-1px);
+}
+
+.cancel-transaction-button:active:not(:disabled),
+.category-cancel-button:active:not(:disabled),
+.cancel-recurring-button:active:not(:disabled),
+.profile-cancel-button:active:not(:disabled),
+.confirm-modal-cancel:active:not(:disabled),
+.transaction-form-header button:active:not(:disabled),
+.settings-rates-refresh:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+}
+
+/* 3. Danger CTA Buttons */
+.confirm-modal-danger {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--danger) 90%, #ffffff) 0%,
+        var(--danger) 100%
+    );
+    color: #ffffff;
+    border: 1px solid color-mix(in srgb, var(--danger) 75%, #ffffff);
+    border-radius: 10px;
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 4px 12px color-mix(in srgb, var(--danger) 30%, transparent);
+    transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+.confirm-modal-danger:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
+        0 6px 18px color-mix(in srgb, var(--danger) 38%, transparent);
+}
+
+.confirm-modal-danger:active:not(:disabled) {
+    transform: scale(0.985);
+}
+
+/* 4. Status Toggle Pills (Categories & Payment Methods) */
+.category-toggle-button,
+.payment-method-toggle-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition:
+        background 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 150ms ease;
+}
+
+.category-toggle-button.deactivate,
+.payment-method-toggle-button.deactivate {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+}
+
+.category-toggle-button.deactivate:hover:not(:disabled),
+.payment-method-toggle-button.deactivate:hover:not(:disabled) {
+    background: var(--danger);
+    color: #ffffff;
+    border-color: var(--danger);
+    transform: translateY(-1px);
+}
+
+.category-toggle-button.activate,
+.payment-method-toggle-button.activate {
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+}
+
+.category-toggle-button.activate:hover:not(:disabled),
+.payment-method-toggle-button.activate:hover:not(:disabled) {
+    background: var(--success);
+    color: #ffffff;
+    border-color: var(--success);
+    transform: translateY(-1px);
+}
+
+/* 5. Unified Tactile Icon Action Buttons (Edit / Delete) */
+.icon-button,
+.transaction-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition:
+        background 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        transform 150ms ease;
+}
+
+.icon-button.edit-button:hover:not(:disabled),
+.transaction-icon-button.edit-icon-button:hover:not(:disabled) {
+    background: var(--tint-primary);
+    color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+    transform: translateY(-1px);
+}
+
+.icon-button.delete-button:hover:not(:disabled),
+.transaction-icon-button.delete-icon-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    transform: translateY(-1px);
+}
+
+.icon-button:active:not(:disabled),
+.transaction-icon-button:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+/* 6. Active Currency Chips & Palette Cards — refined elevated craft */
+.settings-currency-chip.active {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary) 88%, #ffffff) 0%,
+        var(--primary) 100%
+    );
+    border-color: color-mix(in srgb, var(--primary) 75%, #ffffff);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 3px 10px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.settings-currency-chip:not(.active):hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+    background: var(--surface-hover);
+    transform: translateY(-1px);
+}
+
+/* 7. Segmented Period Buttons on Dashboard */
+.chart-period-controls button {
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.chart-period-controls button.active {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 2px 8px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+/* 8. Refined Input & CustomSelect Focus Ring */
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button,
+    a,
+    input,
+    select,
+    textarea {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* Remove native mobile tap highlight box & keep header controls elevated in Dark Mode */
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme="dark"] .sidebar-toggle-button,
+:root[data-theme="dark"] .header-theme-button,
+:root[data-theme="dark"] .header-language-trigger,
+:root[data-theme="dark"] .header-notification-button,
+:root[data-theme="dark"] .header-user-trigger {
+    background: var(--surface-muted);
+    border-color: var(--border);
+}
+
+:root[data-theme="dark"] .sidebar-toggle-button:hover,
+:root[data-theme="dark"] .header-theme-button:hover,
+:root[data-theme="dark"] .header-language-trigger:hover,
+:root[data-theme="dark"] .header-notification-button:hover,
+:root[data-theme="dark"] .header-user-trigger:hover {
+    background: var(--surface-hover);
 }

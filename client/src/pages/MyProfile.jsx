@@ -1,12 +1,15 @@
 
 import useLanguage from "../hooks/useLanguage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Calendar, Camera, Fingerprint, Mail, Trash2, User } from "lucide-react";
 import "../styles/profile.css";
 import Header from "../components/layout/Header";
 
 import {
     getCurrentUser,
     updateProfile,
+    uploadAvatar,
+    removeAvatar,
 } from "../services/auth";
 
 function MyProfile({
@@ -30,7 +33,50 @@ function MyProfile({
         full_name: "",
         email: "",
     });
+    const [avatarBusy, setAvatarBusy] = useState(false);
+    const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+    const avatarInputRef = useRef(null);
     const [showEmail, setShowEmail] = useState(false);
+
+    const handleAvatarSelected = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+
+        setError("");
+        setSuccess("");
+        setAvatarBusy(true);
+        try {
+            const updated = await uploadAvatar(file);
+            setProfile((previous) => ({ ...previous, ...updated }));
+            setSuccess(t("profile.avatarUpdated"));
+        } catch (err) {
+            if (err.code === "INVALID_TYPE") {
+                setError(t("profile.avatarInvalidType"));
+            } else if (err.code === "TOO_LARGE") {
+                setError(t("profile.avatarTooLarge"));
+            } else {
+                setError(t("profile.avatarUploadFailed"));
+            }
+        } finally {
+            setAvatarBusy(false);
+        }
+    };
+
+    const handleAvatarRemove = async () => {
+        setError("");
+        setSuccess("");
+        setAvatarBusy(true);
+        try {
+            const updated = await removeAvatar();
+            setProfile((previous) => ({ ...previous, ...updated }));
+            setSuccess(t("profile.avatarRemoved"));
+        } catch {
+            setError(t("profile.avatarUploadFailed"));
+        } finally {
+            setAvatarBusy(false);
+        }
+    };
     const [showUserId, setShowUserId] = useState(false);
 
     // Validate profile form data
@@ -39,7 +85,6 @@ function MyProfile({
 
         const username = formData.username.trim().toLowerCase();
         const fullName = formData.full_name.trim();
-        const email = formData.email.trim();
 
         if (!username) {
             errors.username = t("profile.usernameRequired");
@@ -51,12 +96,6 @@ function MyProfile({
             errors.full_name = t("profile.fullNameRequired");
         } else if (fullName.length > 100) {
             errors.full_name = t("profile.fullNameMax");
-        }
-
-        if (!email) {
-            errors.email = t("profile.emailRequired");
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            errors.email = t("profile.emailInvalid");
         }
 
         setValidationErrors(errors);
@@ -76,7 +115,6 @@ function MyProfile({
         const updatedUser = await updateProfile({
             username: formData.username.trim().toLowerCase(),
             full_name: formData.full_name.trim(),
-            email: formData.email.trim(),
         });
 
         setProfile(updatedUser);
@@ -190,10 +228,53 @@ function MyProfile({
 
 {/* Profile Overview */}
 <div className="profile-overview-card">
-    <div className="profile-avatar">
-        {profile?.full_name
-            ? profile.full_name.charAt(0).toUpperCase()
-            : "U"}
+    <div className="profile-avatar-wrapper">
+        <div className="profile-avatar">
+            {profile?.avatar_url && failedAvatarUrl !== profile.avatar_url ? (
+                <img
+                    src={profile.avatar_url}
+                    alt={profile?.full_name || ""}
+                    className="profile-avatar-image"
+                    onError={() => setFailedAvatarUrl(profile.avatar_url)}
+                />
+            ) : profile?.full_name ? (
+                profile.full_name.charAt(0).toUpperCase()
+            ) : (
+                "U"
+            )}
+        </div>
+        <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="profile-avatar-input"
+            onChange={handleAvatarSelected}
+            hidden
+        />
+        <div className="profile-avatar-actions">
+            <button
+                type="button"
+                className="profile-avatar-button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={avatarBusy}
+                aria-label={t("profile.changePhoto")}
+                title={t("profile.changePhoto")}
+            >
+                <Camera size={14} />
+            </button>
+            {profile?.avatar_url && (
+                <button
+                    type="button"
+                    className="profile-avatar-button danger"
+                    onClick={handleAvatarRemove}
+                    disabled={avatarBusy}
+                    aria-label={t("profile.removePhoto")}
+                    title={t("profile.removePhoto")}
+                >
+                    <Trash2 size={14} />
+                </button>
+            )}
+        </div>
     </div>
 
     <div className="profile-overview-info">
@@ -218,7 +299,6 @@ function MyProfile({
                 setIsEditing(true);
             }}
         >
-            <i className="fas fa-pen"></i>
             {t("profile.editProfile")}
         </button>
     )}
@@ -261,7 +341,7 @@ function MyProfile({
         <div className="profile-information-grid">
             <div className="profile-information-item">
                 <label>
-        <span className="profile-field-icon">👤</span>
+        <span className="profile-field-icon" aria-hidden="true"><User size={15} strokeWidth={2} /></span>
         {t("profile.fullName")}
     </label>
 
@@ -328,32 +408,11 @@ function MyProfile({
             </div>
     <div className="profile-information-item">
         <label>
-            <span className="profile-field-icon">✉</span>
+            <span className="profile-field-icon" aria-hidden="true"><Mail size={15} strokeWidth={2} /></span>
             {t("profile.email")}
         </label>
         <div className="profile-information-value">
-            {isEditing ? (
-    <div className="profile-input-wrapper">
-        <input
-            type="email"
-            value={formData.email}
-            onChange={(event) =>
-                setFormData({
-                    ...formData,
-                    email: event.target.value,
-                })
-            }
-            placeholder={t("profile.enterEmail")}
-            maxLength={255}
-        />
-
-        {validationErrors.email && (
-            <small className="profile-validation-error">
-                {validationErrors.email}
-            </small>
-        )}
-    </div>
-) : (
+                    {(
             <>
     <p>
         {showEmail
@@ -390,6 +449,11 @@ function MyProfile({
         </svg>
             )}
             </button>
+            {isEditing && (
+                <small className="profile-field-hint">
+                    {t("profile.emailReadOnly")}
+                </small>
+            )}
         </>
         )}
         </div>
@@ -408,7 +472,7 @@ function MyProfile({
 <div className="profile-information-grid">
     <div className="profile-information-item">
         <label>
-            <span className="profile-field-icon">🆔</span>
+            <span className="profile-field-icon" aria-hidden="true"><Fingerprint size={15} strokeWidth={2} /></span>
             {t("profile.userId")}
         </label>
         <div className="profile-information-value">
@@ -452,7 +516,7 @@ function MyProfile({
 
     <div className="profile-information-item">
         <label>
-            <span className="profile-field-icon">📅</span>
+            <span className="profile-field-icon" aria-hidden="true"><Calendar size={15} strokeWidth={2} /></span>
             {t("profile.accountCreated")}
         </label>
         <div className="profile-information-value">
