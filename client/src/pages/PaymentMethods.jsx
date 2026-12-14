@@ -3,11 +3,13 @@ import {
     Plus,
     Search,
     Pencil,
+    Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import "../styles/payment-methods.css";
 import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
+import ConfirmModal from "../components/common/ConfirmModal";
 import useLanguage from "../hooks/useLanguage";
 
 import {
@@ -15,6 +17,7 @@ import {
     createPaymentMethod,
     updatePaymentMethod,
     togglePaymentMethod,
+    deletePaymentMethod,
 } from "../services/api";
 
 function PaymentMethods({
@@ -37,6 +40,24 @@ function PaymentMethods({
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    const [pendingDeleteMethod, setPendingDeleteMethod] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const handleConfirmDelete = async () => {
+        if (!pendingDeleteMethod) return;
+        setDeleting(true);
+        setError("");
+        try {
+            await deletePaymentMethod(pendingDeleteMethod.payment_method_id);
+            setPendingDeleteMethod(null);
+            setRetryCount((prev) => prev + 1);
+        } catch (err) {
+            setError(err.message || t("paymentMethods.deleteFailed"));
+            setPendingDeleteMethod(null);
+        } finally {
+            setDeleting(false);
+        }
+    };
 
     const [formData, setFormData] = useState({
         name: "",
@@ -399,11 +420,22 @@ function PaymentMethods({
                     <div className="payment-method-card-actions">
                     <button
                         type="button"
-                        className="payment-method-edit-button"
+                        className="icon-button edit-button"
                         onClick={() => handleEdit(method)}
                         aria-label={t("paymentMethods.edit")}
+                        title={t("paymentMethods.edit")}
                     >
                         <Pencil size={16} strokeWidth={2} />
+                    </button>
+
+                    <button
+                        type="button"
+                        className="icon-button delete-button"
+                        onClick={() => setPendingDeleteMethod(method)}
+                        aria-label={t("paymentMethods.delete")}
+                        title={t("paymentMethods.delete")}
+                    >
+                        <Trash2 size={16} strokeWidth={2} />
                     </button>
 
                     <button
@@ -429,6 +461,16 @@ function PaymentMethods({
                     </div>
                 </section>
             </main>
+            <ConfirmModal
+                isOpen={Boolean(pendingDeleteMethod)}
+                title={t("paymentMethods.delete")}
+                message={t("paymentMethods.confirmDelete")}
+                confirmLabel={t("common.delete")}
+                cancelLabel={t("common.cancel")}
+                busy={deleting}
+                onConfirm={handleConfirmDelete}
+                onCancel={() => setPendingDeleteMethod(null)}
+            />
         </div>
     );
 }
