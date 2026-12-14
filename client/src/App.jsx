@@ -29,6 +29,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const Recurring = lazy(() => import("./pages/Recurring"));
 const SmartAnalysis = lazy(() => import("./pages/SmartAnalysis"));
 const WhatIfSimulator = lazy(() => import("./pages/WhatIfSimulator"));
+const Achievements = lazy(() => import("./pages/Achievements"));
 const HelpCenter = lazy(() => import("./pages/HelpCenter"));
 
 // Password visibility button
@@ -574,6 +575,9 @@ function App() {
                 break;
             case "simulator":
                 currentPage = <WhatIfSimulator {...pageProps} />;
+                break;
+            case "achievements":
+                currentPage = <Achievements {...pageProps} />;
                 break;
             case "help":
                 currentPage = <HelpCenter {...pageProps} />;

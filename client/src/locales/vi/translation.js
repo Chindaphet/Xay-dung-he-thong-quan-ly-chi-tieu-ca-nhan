@@ -58,6 +58,7 @@ const translation = {
         recurring: "Giao dịch định kỳ",
         smartAnalysis: "Phân tích thông minh",
         simulator: "Mô phỏng giả định",
+        achievements: "Thành tựu",
         preferences: "TÙY CHỌN",
         profile: "Hồ sơ của tôi",
         settings: "Cài đặt",
@@ -626,6 +627,49 @@ const translation = {
         loadFailed: "Không thể tải danh sách mục tiêu.",
         saveFailed: "Không thể lưu mục tiêu tiết kiệm.",
         deleteFailed: "Không thể xóa mục tiêu tiết kiệm.",
+    },
+
+    achievements: {
+        title: "Thành tựu & Chuỗi ghi chép",
+        subtitle: "Theo dõi kỷ luật tài chính, chuỗi ngày ghi chép và các huy hiệu đạt được.",
+        loading: "Đang tính toán thành tựu...",
+        loadFailed: "Không thể tải danh sách thành tựu.",
+        level: "Cấp độ kỷ luật",
+        toNextLevel: "để lên cấp tiếp theo",
+        currentStreak: "Chuỗi hiện tại",
+        longestStreak: "Chuỗi dài nhất",
+        days: "ngày",
+        badgesUnlocked: "Huy hiệu đã mở",
+        keepGoing: "Tiếp tục ghi chép để nhận thêm XP!",
+        allBadges: "Bộ huy hiệu tài chính",
+        unlocked: "Đã mở khóa",
+        locked: "Chưa mở",
+        badges: {
+            first_step: {
+                title: "Bước đầu tiên",
+                desc: "Ghi nhận giao dịch thu nhập hoặc chi tiêu đầu tiên của bạn.",
+            },
+            consistent_tracker: {
+                title: "Người ghi chép đều đặn",
+                desc: "Ghi nhận tối thiểu 10 giao dịch để nắm rõ dòng tiền.",
+            },
+            streak_builder: {
+                title: "Chuỗi kỷ luật 3 ngày",
+                desc: "Ghi chép giao dịch liên tiếp trong 3 ngày.",
+            },
+            budget_master: {
+                title: "Nhà hoạch định ngân sách",
+                desc: "Thiết lập ngân sách tháng để kiểm soát chi tiêu.",
+            },
+            multi_currency: {
+                title: "Chi tiêu đa tiền tệ",
+                desc: "Theo dõi giao dịch từ 2 loại tiền tệ trở lên.",
+            },
+            goal_setter: {
+                title: "Hoạch định tương lai",
+                desc: "Tạo mục tiêu tiết kiệm cá nhân đầu tiên của bạn.",
+            },
+        },
     },
 
     whatIfSimulator: {
