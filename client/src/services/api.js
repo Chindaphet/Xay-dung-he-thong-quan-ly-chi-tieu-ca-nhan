@@ -1518,3 +1518,185 @@ export const createSupportTicket = async ({ topic, subject, message }) => {
 
     return { success: true, data, storedInCloud: true };
 };
+
+
+// ========================================
+// PAYMENT METHOD DELETE API
+// ========================================
+export const deletePaymentMethod = async (paymentMethodId) => {
+    const userId = await getAuthUserId();
+    const { count, error: countErr } = await supabase
+        .from("transactions")
+        .select("transactions_id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("payment_method_id", paymentMethodId)
+        .is("deleted_at", null);
+
+    if (countErr) {
+        throwSupabaseError(countErr, "Failed to verify payment method usage.");
+    }
+    if ((count || 0) > 0) {
+        const err = new Error(
+            "Cannot delete a payment method that is used by existing transactions. Please deactivate it instead."
+        );
+        err.status = 409;
+        throw err;
+    }
+
+    const { error } = await supabase
+        .from("payment_methods")
+        .delete()
+        .eq("user_id", userId)
+        .eq("payment_method_id", paymentMethodId);
+
+    if (error) throwSupabaseError(error, "Failed to delete payment method.");
+    return { success: true };
+};
+
+// ========================================
+// SAVINGS GOALS APIs (Supabase + localStorage fallback)
+// ========================================
+const GOALS_STORAGE_PREFIX = "devo_savings_goals_";
+
+const isMissingGoalsTableError = (error) => {
+    const msg = String(error?.message || "").toLowerCase();
+    return (
+        error?.code === "42P01" ||
+        msg.includes("savings_goals") ||
+        msg.includes("schema cache")
+    );
+};
+
+const readLocalGoals = (userId) => {
+    try {
+        const raw = localStorage.getItem(`${GOALS_STORAGE_PREFIX}${userId}`);
+        return raw ? JSON.parse(raw) : [];
+    } catch {
+        return [];
+    }
+};
+
+const writeLocalGoals = (userId, goals) => {
+    try {
+        localStorage.setItem(
+            `${GOALS_STORAGE_PREFIX}${userId}`,
+            JSON.stringify(goals)
+        );
+    } catch {
+        // Ignore storage quota errors
+    }
+};
+
+export const getSavingsGoals = async () => {
+    const userId = await getAuthUserId();
+    const { data, error } = await supabase
+        .from("savings_goals")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+    if (error && isMissingGoalsTableError(error)) {
+        return { success: true, data: readLocalGoals(userId) };
+    }
+    if (error) throwSupabaseError(error, "Failed to load savings goals.");
+    return { success: true, data: data || [] };
+};
+
+export const createSavingsGoal = async (goalData) => {
+    const userId = await getAuthUserId();
+    const payload = {
+        user_id: userId,
+        name: String(goalData.name || "").trim(),
+        target_amount: Number(goalData.target_amount ?? goalData.targetAmount),
+        current_amount: Number(
+            goalData.current_amount ?? goalData.currentAmount ?? 0
+        ),
+        currency: goalData.currency || "VND",
+        target_date: toDateOrNull(goalData.target_date ?? goalData.targetDate),
+        icon: goalData.icon || "target",
+        color: goalData.color || "#2563eb",
+    };
+
+    const { data, error } = await supabase
+        .from("savings_goals")
+        .insert(payload)
+        .select("*")
+        .single();
+
+    if (error && isMissingGoalsTableError(error)) {
+        const localGoal = {
+            ...payload,
+            goal_id: crypto.randomUUID(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+        };
+        const list = [localGoal, ...readLocalGoals(userId)];
+        writeLocalGoals(userId, list);
+        return { success: true, data: localGoal };
+    }
+    if (error) throwSupabaseError(error, "Failed to create savings goal.");
+    return { success: true, data };
+};
+
+export const updateSavingsGoal = async (goalId, goalData) => {
+    const userId = await getAuthUserId();
+    const updates = { updated_at: new Date().toISOString() };
+    if (goalData.name !== undefined) updates.name = String(goalData.name).trim();
+    if (goalData.target_amount !== undefined || goalData.targetAmount !== undefined) {
+        updates.target_amount = Number(
+            goalData.target_amount ?? goalData.targetAmount
+        );
+    }
+    if (goalData.current_amount !== undefined || goalData.currentAmount !== undefined) {
+        updates.current_amount = Math.max(
+            0,
+            Number(goalData.current_amount ?? goalData.currentAmount)
+        );
+    }
+    if (goalData.currency !== undefined) updates.currency = goalData.currency;
+    if (goalData.target_date !== undefined || goalData.targetDate !== undefined) {
+        updates.target_date = toDateOrNull(
+            goalData.target_date ?? goalData.targetDate
+        );
+    }
+    if (goalData.icon !== undefined) updates.icon = goalData.icon;
+    if (goalData.color !== undefined) updates.color = goalData.color;
+
+    const { data, error } = await supabase
+        .from("savings_goals")
+        .update(updates)
+        .eq("user_id", userId)
+        .eq("goal_id", goalId)
+        .select("*")
+        .single();
+
+    if (error && isMissingGoalsTableError(error)) {
+        const list = readLocalGoals(userId).map((item) =>
+            item.goal_id === goalId ? { ...item, ...updates } : item
+        );
+        writeLocalGoals(userId, list);
+        return {
+            success: true,
+            data: list.find((item) => item.goal_id === goalId) || null,
+        };
+    }
+    if (error) throwSupabaseError(error, "Failed to update savings goal.");
+    return { success: true, data };
+};
+
+export const deleteSavingsGoal = async (goalId) => {
+    const userId = await getAuthUserId();
+    const { error } = await supabase
+        .from("savings_goals")
+        .delete()
+        .eq("user_id", userId)
+        .eq("goal_id", goalId);
+
+    if (error && isMissingGoalsTableError(error)) {
+        const list = readLocalGoals(userId).filter((item) => item.goal_id !== goalId);
+        writeLocalGoals(userId, list);
+        return { success: true };
+    }
+    if (error) throwSupabaseError(error, "Failed to delete savings goal.");
+    return { success: true };
+};
