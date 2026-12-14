@@ -35,7 +35,7 @@
     min-height: 40px;
     padding: 0 16px;
 
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     background: var(--primary);
     border: none;
     border-radius: 9px;
@@ -367,7 +367,7 @@
 }
 
 .save-transaction-button {
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     background: var(--primary);
     border: 1px solid var(--primary);
 }
@@ -646,7 +646,7 @@
 .quick-range-chip.active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
 }
 
 /* Printable Monthly Report Modal */

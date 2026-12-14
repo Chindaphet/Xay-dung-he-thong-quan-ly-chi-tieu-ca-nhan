@@ -654,7 +654,9 @@ function Budget({
                                                     key={category.category_id}
                                                     value={category.category_id}
                                                 >
-                                                    {category.name}
+                                                    {category.icon
+                                                        ? `${category.icon} ${category.name}`
+                                                        : category.name}
                                                 </option>
                                             ))}
                                         </CustomSelect>

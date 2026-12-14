@@ -508,7 +508,9 @@ const filteredRecurring = recurringTransactions.filter(
                                                             key={category.category_id}
                                                             value={category.category_id}
                                                         >
-                                                            {category.name}
+                                                            {category.icon
+                                                                ? `${category.icon} ${category.name}`
+                                                                : category.name}
                                                         </option>
                                                     ))}
                                             </CustomSelect>
@@ -536,14 +538,32 @@ const filteredRecurring = recurringTransactions.filter(
 
                                                 {paymentMethods
                                                     .filter((method) => method.is_active)
-                                                    .map((method) => (
-                                                        <option
-                                                            key={method.payment_method_id}
-                                                            value={method.payment_method_id}
-                                                        >
-                                                            {method.name}
-                                                        </option>
-                                                    ))}
+                                                    .map((method) => {
+                                                        const typeKey =
+                                                            method.type === "bank_transfer"
+                                                                ? "paymentMethods.bankTransfer"
+                                                                : method.type === "credit_card"
+                                                                  ? "paymentMethods.creditCard"
+                                                                  : method.type === "debit_card"
+                                                                    ? "paymentMethods.debitCard"
+                                                                    : method.type === "e_wallet"
+                                                                      ? "paymentMethods.eWallet"
+                                                                      : method.type === "other"
+                                                                        ? "paymentMethods.other"
+                                                                        : method.type === "cash"
+                                                                          ? "paymentMethods.cash"
+                                                                          : null;
+                                                        const prefix = method.icon ? `${method.icon} ` : "";
+                                                        const suffix = typeKey ? ` (${t(typeKey)})` : "";
+                                                        return (
+                                                            <option
+                                                                key={method.payment_method_id}
+                                                                value={method.payment_method_id}
+                                                            >
+                                                                {`${prefix}${method.name}${suffix}`}
+                                                            </option>
+                                                        );
+                                                    })}
                                             </CustomSelect>
                                         </div>
 
@@ -806,14 +826,32 @@ const filteredRecurring = recurringTransactions.filter(
                                                                 {recurring.description || "-"}
                                                             </strong>
                                                             <small>
-                                                                {paymentMethod?.name ||
-                                                                    t("recurring.noPaymentMethod")}
+                                                                {paymentMethod
+                                                                    ? `${paymentMethod.icon ? `${paymentMethod.icon} ` : ""}${paymentMethod.name}${
+                                                                          paymentMethod.type
+                                                                              ? ` (${t(
+                                                                                    paymentMethod.type === "bank_transfer"
+                                                                                        ? "paymentMethods.bankTransfer"
+                                                                                        : paymentMethod.type === "credit_card"
+                                                                                          ? "paymentMethods.creditCard"
+                                                                                          : paymentMethod.type === "debit_card"
+                                                                                            ? "paymentMethods.debitCard"
+                                                                                            : paymentMethod.type === "e_wallet"
+                                                                                              ? "paymentMethods.eWallet"
+                                                                                              : paymentMethod.type === "other"
+                                                                                                ? "paymentMethods.other"
+                                                                                                : "paymentMethods.cash"
+                                                                                )})`
+                                                                              : ""
+                                                                      }`
+                                                                    : t("recurring.noPaymentMethod")}
                                                             </small>
                                                         </td>
 
                                                         <td data-label={t("recurring.category")}>
-                                                            {category?.name ||
-                                                                t("transactions.unknown")}
+                                                            {category
+                                                                ? `${category.icon ? `${category.icon} ` : ""}${category.name}`
+                                                                : t("transactions.unknown")}
                                                         </td>
 
                                                         <td data-label={t("recurring.transactionType")}>

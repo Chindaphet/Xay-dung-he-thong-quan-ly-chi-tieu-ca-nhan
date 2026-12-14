@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import {
     Chart as ChartJS,
     ArcElement,
@@ -9,15 +10,19 @@ import { Doughnut } from "react-chartjs-2";
 import useLanguage from "../../hooks/useLanguage";
 import useCurrency from "../../hooks/useCurrency";
 import { useTheme } from "../../contexts/ThemeContext";
+import {
+    formatCategoryLabel,
+    getPaymentTypeLabel,
+} from "../../utils/entityLabels";
 
 ChartJS.register(ArcElement, Tooltip);
 
 const PALETTE_CHART_COLORS = {
-    violet: ["#7652D5", "#A78BFA", "#C4B5FD", "#24A77A", "#F2A65A", "#E45D76", "#5B9BD5", "#8C7AA9"],
-    ocean: ["#3B82F6", "#60A5FA", "#38BDF8", "#10B981", "#F59E0B", "#F43F5E", "#14B8A6", "#64748B"],
-    emerald: ["#10B981", "#34D399", "#2DD4BF", "#3B82F6", "#F59E0B", "#F43F5E", "#84CC16", "#64748B"],
-    gold: ["#D97706", "#F59E0B", "#FBBF24", "#10B981", "#3B82F6", "#F43F5E", "#FB923C", "#64748B"],
-    minimal: ["#71717A", "#A1A1AA", "#D4D4D8", "#22C55E", "#EAB308", "#EF4444", "#38BDF8", "#52525B"],
+    violet: ["#6366F1", "#818CF8", "#38BDF8", "#10B981", "#F59E0B", "#F43F5E", "#A78BFA", "#64748B"],
+    ocean: ["#3B82F6", "#38BDF8", "#0EA5E9", "#10B981", "#F59E0B", "#F43F5E", "#6366F1", "#64748B"],
+    emerald: ["#14B8A6", "#2DD4BF", "#10B981", "#3B82F6", "#F59E0B", "#F43F5E", "#84CC16", "#64748B"],
+    gold: ["#D4AF37", "#F5D77F", "#B89124", "#38BDF8", "#10B981", "#F43F5E", "#94A3B8", "#64748B"],
+    minimal: ["#E4E4E7", "#38BDF8", "#34D399", "#FBBF24", "#FB7185", "#A78BFA", "#A1A1AA", "#52525B"],
 };
 
 const DEFAULT_PURPLE_SET = new Set(["#8b5cf6", "#7652d5", "#7c3aed"]);
@@ -30,30 +35,72 @@ const resolveSliceColor = (rawColor, index, palette, colors) => {
     return rawColor;
 };
 
-function ExpenseCategoryChart({ data = [] }) {
+function ExpenseCategoryChart({
+    data = [],
+    incomeData = [],
+    paymentData = [],
+    incomePaymentData = [],
+}) {
     const { t } = useLanguage();
     const { currency, formatCurrency, formatNumber } = useCurrency();
     const { theme, palette } = useTheme();
+    const [txType, setTxType] = useState("expense");
+    const [groupBy, setGroupBy] = useState("category");
     const chartColors = PALETTE_CHART_COLORS[palette] || PALETTE_CHART_COLORS.violet;
     const darkSurfaceMap = {
-        violet: "#1d1a29",
-        ocean: "#192134",
-        emerald: "#0f1d18",
-        gold: "#151d30",
-        minimal: "#141417",
+        violet: "#131926",
+        ocean: "#121b2d",
+        emerald: "#111a18",
+        gold: "#11192b",
+        minimal: "#121215",
     };
 
-    const totalExpenses = data.reduce(
-        (sum, item) => sum + Number(item.total_amount || 0),0);
-    const chartData = { labels: data.map((item) => item.category_name),
+    const isPaymentMode = groupBy === "paymentMethod";
+    const isIncomeMode = txType === "income";
+    const sourcePaymentData = isIncomeMode ? incomePaymentData : paymentData;
+    const sourceCategoryData = isIncomeMode ? incomeData : data;
+
+    const activeItems = isPaymentMode
+        ? sourcePaymentData.map((item, index) => ({
+              id: item.payment_method_id || index,
+              name: formatCategoryLabel(
+                  item.payment_method_name,
+                  item.payment_method_icon,
+                  t("recentTransactions.noPaymentMethod")
+              ),
+              typeLabel: getPaymentTypeLabel(item.payment_method_type, t) || null,
+              color:
+                  item.payment_method_color ||
+                  chartColors[index % chartColors.length],
+              total_amount: Number(item.total_amount || 0),
+          }))
+        : sourceCategoryData.map((item, index) => ({
+              id: item.category_id || index,
+              name: formatCategoryLabel(
+                  item.category_name,
+                  item.category_icon
+              ),
+              typeLabel: null,
+              color: resolveSliceColor(
+                  item.category_color,
+                  index,
+                  palette,
+                  chartColors
+              ),
+              total_amount: Number(item.total_amount || 0),
+          }));
+
+    const totalExpenses = activeItems.reduce(
+        (sum, item) => sum + item.total_amount,
+        0
+    );
+    const chartData = {
+        labels: activeItems.map((item) => item.name),
         datasets: [
             {
-                data: data.map((item) =>
-                    Number(item.total_amount || 0)),
-                backgroundColor: data.map((item, index) =>
-                    resolveSliceColor(item.category_color, index, palette, chartColors)
-                ),
-                borderWidth: data.length > 1 ? 3 : 0,
+                data: activeItems.map((item) => item.total_amount),
+                backgroundColor: activeItems.map((item) => item.color),
+                borderWidth: activeItems.length > 1 ? 3 : 0,
                 borderColor:
                     theme === "dark"
                         ? darkSurfaceMap[palette] || "#1d1a29"
@@ -67,8 +114,16 @@ function ExpenseCategoryChart({ data = [] }) {
         responsive: true,
         maintainAspectRatio: false,
         cutout: "68%",
-        plugins: {legend: {display: false,},
+        plugins: {
+            legend: { display: false },
             tooltip: {
+                backgroundColor: theme === "dark" ? "#0f172a" : "#111827",
+                titleColor: "#f8fafc",
+                bodyColor: "#e2e8f0",
+                borderColor: "rgba(148, 163, 184, 0.28)",
+                borderWidth: 1,
+                padding: 10,
+                cornerRadius: 8,
                 callbacks: {
                     label: (context) => {
                         const value = context.parsed;
@@ -88,12 +143,64 @@ function ExpenseCategoryChart({ data = [] }) {
         <section className="chart-card category-chart-card">
             <div className="chart-card-header">
                 <div>
-                    <h3>{t("dashboard.expenseByCategoryTitle")}</h3>
-                    <p>{t("dashboard.expenseByCategoryDescription")}</p>
+                    <h3>
+                        {isIncomeMode
+                            ? isPaymentMode
+                                ? t("dashboard.incomeByPaymentMethodTitle")
+                                : t("dashboard.incomeByCategoryTitle")
+                            : isPaymentMode
+                              ? t("dashboard.expenseByPaymentMethodTitle")
+                              : t("dashboard.expenseByCategoryTitle")}
+                    </h3>
+                    <p>
+                        {isIncomeMode
+                            ? isPaymentMode
+                                ? t("dashboard.incomeByPaymentMethodDescription")
+                                : t("dashboard.incomeByCategoryDescription")
+                            : isPaymentMode
+                              ? t("dashboard.expenseByPaymentMethodDescription")
+                              : t("dashboard.expenseByCategoryDescription")}
+                    </p>
+                </div>
+
+                <div className="chart-toggle-group">
+                    <div className="chart-period-controls">
+                        <button
+                            type="button"
+                            className={!isIncomeMode ? "active" : ""}
+                            onClick={() => setTxType("expense")}
+                        >
+                            {t("dashboard.expenses")}
+                        </button>
+                        <button
+                            type="button"
+                            className={isIncomeMode ? "active" : ""}
+                            onClick={() => setTxType("income")}
+                        >
+                            {t("dashboard.income")}
+                        </button>
+                    </div>
+
+                    <div className="chart-period-controls">
+                        <button
+                            type="button"
+                            className={!isPaymentMode ? "active" : ""}
+                            onClick={() => setGroupBy("category")}
+                        >
+                            {t("dashboard.byCategory")}
+                        </button>
+                        <button
+                            type="button"
+                            className={isPaymentMode ? "active" : ""}
+                            onClick={() => setGroupBy("paymentMethod")}
+                        >
+                            {t("dashboard.byPaymentMethod")}
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {data.length > 0 ? (
+            {activeItems.length > 0 ? (
                 <div className="category-chart-content">
 
                     {/* Doughnut Chart */}
@@ -102,7 +209,11 @@ function ExpenseCategoryChart({ data = [] }) {
                             data={chartData}
                             options={options}/>
                             <div className="doughnut-center">
-                            <span>{t("dashboard.totalExpensesLabel")}</span>
+                            <span>
+                                {isIncomeMode
+                                    ? t("dashboard.totalIncomeLabel")
+                                    : t("dashboard.totalExpensesLabel")}
+                            </span>
                             <strong>
                                 {formatNumber(totalExpenses)}
                             </strong>
@@ -111,45 +222,54 @@ function ExpenseCategoryChart({ data = [] }) {
                         </div>
                     </div>
 
-                    {/* Category Details */}
+                    {/* Details */}
                     <div className="category-chart-details">
-                        {data.map((item, index) => {
-                            const amount = Number(
-                                item.total_amount || 0);
-                                const percentage = totalExpenses > 0
+                        {activeItems.map((item) => {
+                            const amount = item.total_amount;
+                            const percentage = totalExpenses > 0
                                 ? (amount / totalExpenses) * 100
                                 : 0;
 
-                                const color = resolveSliceColor(
-                                    item.category_color,
-                                    index,
-                                    palette,
-                                    chartColors
-                                );
-
-                                return (
-                                    <div
-                                        className="category-detail-item"
-                                        key={item.category_id || index}>
-                                        <div className="category-detail-info">
-                                            <span
-                                                className="category-detail-dot"
-                                                style={{backgroundColor: color,}}/>
-                                                <span className="category-detail-name">{item.category_name}</span>
-                                        </div>
-                                        <div className="category-detail-values">
-                                            <strong>{formatCurrency(amount)}</strong>
-                                            <span>{percentage.toFixed(1)}%</span>
-                                        </div>
+                            return (
+                                <div
+                                    className="category-detail-item"
+                                    key={item.id}>
+                                    <div className="category-detail-info">
+                                        <span
+                                            className="category-detail-dot"
+                                            style={{backgroundColor: item.color}}/>
+                                        <span className="category-detail-name">{item.name}</span>
+                                        {item.typeLabel && (
+                                            <span className="category-detail-type-badge">
+                                                {item.typeLabel}
+                                            </span>
+                                        )}
                                     </div>
-                                );
-                            })}
-                        </div>
+                                    <div className="category-detail-values">
+                                        <strong>{formatCurrency(amount)}</strong>
+                                        <span>{percentage.toFixed(1)}%</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-                ) : (
-                    <div className="chart-empty">{t("dashboard.noExpenseData")}</div>
+                </div>
+            ) : (
+                <div className="chart-empty">
+                    {isIncomeMode
+                        ? t("dashboard.noIncomeData")
+                        : t("dashboard.noExpenseData")}
+                </div>
             )}
-            <p className="category-chart-note">{t("dashboard.expenseDistributionNote")}</p>
+            <p className="category-chart-note">
+                {isIncomeMode
+                    ? isPaymentMode
+                        ? t("dashboard.incomePaymentDistributionNote")
+                        : t("dashboard.incomeDistributionNote")
+                    : isPaymentMode
+                      ? t("dashboard.expensePaymentDistributionNote")
+                      : t("dashboard.expenseDistributionNote")}
+            </p>
         </section>
     );
 }

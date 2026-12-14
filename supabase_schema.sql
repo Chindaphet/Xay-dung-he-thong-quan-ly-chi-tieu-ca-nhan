@@ -65,12 +65,18 @@ CREATE TABLE IF NOT EXISTS public.payment_methods (
     user_id uuid NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
     name character varying NOT NULL,
     type character varying NOT NULL,
+    icon character varying(20),
+    color character varying(20),
     is_active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT ck_payment_methods_type CHECK (type IN ('cash', 'bank_transfer', 'credit_card', 'debit_card', 'e_wallet', 'other')),
     CONSTRAINT uq_payment_methods_user_id UNIQUE (user_id, payment_method_id),
     CONSTRAINT uq_payment_methods_user_name UNIQUE (user_id, name)
 );
+
+ALTER TABLE public.payment_methods
+    ADD COLUMN IF NOT EXISTS icon character varying(20),
+    ADD COLUMN IF NOT EXISTS color character varying(20);
 
 -- ----------------------------------------------------------------------------
 -- 5. BUDGETS & BUDGET CATEGORIES

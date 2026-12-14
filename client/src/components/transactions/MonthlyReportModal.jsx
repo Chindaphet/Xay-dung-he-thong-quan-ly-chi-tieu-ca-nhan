@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import useLanguage from "../../hooks/useLanguage";
 import useCurrency from "../../hooks/useCurrency";
+import { formatCategoryLabel } from "../../utils/entityLabels";
 
 function MonthlyReportModal({
     isOpen,
@@ -25,7 +26,13 @@ function MonthlyReportModal({
     }, [isOpen, onClose]);
 
     const categoryMap = useMemo(
-        () => new Map(categories.map((c) => [c.category_id, c.name])),
+        () =>
+            new Map(
+                categories.map((c) => [
+                    c.category_id,
+                    formatCategoryLabel(c.name, c.icon),
+                ])
+            ),
         [categories]
     );
 

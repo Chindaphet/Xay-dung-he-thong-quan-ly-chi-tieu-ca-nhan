@@ -130,7 +130,7 @@
 }
 
 .chart-period-controls button.active {
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     background: var(--primary);
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
 }
@@ -239,6 +239,17 @@
     gap: 6px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
+}
+
+.category-detail-type-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    white-space: nowrap;
 }
 
 .category-detail-info {
@@ -939,6 +950,17 @@
     border-bottom: 1px solid var(--border);
 }
 
+.category-detail-type-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
 .category-detail-info {
     display: flex;
     align-items: center;
@@ -985,9 +1007,16 @@
 
 /* Category Chart Center */
 
+.doughnut-chart-container canvas {
+    position: relative;
+    z-index: 2;
+}
+
 .doughnut-center {
     max-width: 75%;
     text-align: center;
+    z-index: 1;
+    pointer-events: none;
 }
 
 .doughnut-center strong {
@@ -1040,5 +1069,20 @@
     .category-chart-note {
         font-size: 9px;
         line-height: 1.5;
+    }
+}
+
+
+.chart-toggle-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 768px) {
+    .chart-toggle-group {
+        justify-content: flex-start;
     }
 }

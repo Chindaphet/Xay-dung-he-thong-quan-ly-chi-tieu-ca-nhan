@@ -85,7 +85,7 @@
     border: none;
     border-radius: 8px;
     background: var(--primary);
-    color: #fff;
+    color: var(--on-primary, #ffffff);
     cursor: pointer;
 }
 
@@ -298,7 +298,7 @@
 .simulator-run-button {
     border: none;
     background: var(--primary);
-    color: #fff;
+    color: var(--on-primary, #ffffff);
 }
 
 .simulator-run-button:hover {

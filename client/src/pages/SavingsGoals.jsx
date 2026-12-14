@@ -30,6 +30,21 @@ const getMonthsRemaining = (targetDateStr) => {
     return Math.max(1, Math.ceil(diffDays / 30));
 };
 
+const GOAL_EMOJIS = [
+    "🎯",
+    "🏠",
+    "🚗",
+    "✈️",
+    "💻",
+    "📱",
+    "🎓",
+    "💍",
+    "🏥",
+    "💰",
+    "🛡️",
+    "🎁",
+];
+
 function SavingsGoals({
     user,
     isSidebarOpen,
@@ -59,6 +74,7 @@ function SavingsGoals({
         currentAmount: "0",
         currency: activeDisplayCurrency || "VND",
         targetDate: "",
+        icon: "",
     });
 
     const [adjustGoalId, setAdjustGoalId] = useState(null);
@@ -117,6 +133,7 @@ function SavingsGoals({
             currentAmount: "0",
             currency: activeDisplayCurrency || enabledCurrencies[0] || "VND",
             targetDate: "",
+            icon: "",
         });
         setEditingGoalId(null);
         setShowForm(false);
@@ -135,6 +152,7 @@ function SavingsGoals({
                 currentAmount: Math.max(0, Number(formData.currentAmount) || 0),
                 currency: formData.currency || "VND",
                 targetDate: formData.targetDate || null,
+                icon: formData.icon.trim() || "target",
             };
 
             if (editingGoalId) {
@@ -164,6 +182,7 @@ function SavingsGoals({
             currentAmount: String(goal.current_amount ?? "0"),
             currency: goal.currency || "VND",
             targetDate: goal.target_date ? String(goal.target_date).slice(0, 10) : "",
+            icon: goal.icon && goal.icon !== "target" ? goal.icon : "",
         });
         setShowForm(true);
     };
@@ -374,6 +393,61 @@ function SavingsGoals({
                                 </div>
                             </div>
 
+                            <div className="form-group goal-emoji-field">
+                                <label htmlFor="goal-icon">
+                                    {t("paymentMethods.iconOptional")}
+                                </label>
+                                <div className="emoji-picker-row">
+                                    {GOAL_EMOJIS.map((emoji) => (
+                                        <button
+                                            key={emoji}
+                                            type="button"
+                                            className={`emoji-chip-btn ${
+                                                formData.icon === emoji ? "selected" : ""
+                                            }`}
+                                            onClick={() =>
+                                                setFormData((prev) => ({
+                                                    ...prev,
+                                                    icon: prev.icon === emoji ? "" : emoji,
+                                                }))
+                                            }
+                                        >
+                                            {emoji}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="custom-emoji-input-row">
+                                    <input
+                                        id="goal-icon"
+                                        type="text"
+                                        className="custom-emoji-input"
+                                        value={formData.icon}
+                                        maxLength={12}
+                                        placeholder={t("categories.customIconPlaceholder")}
+                                        onChange={(e) =>
+                                            setFormData({
+                                                ...formData,
+                                                icon: e.target.value,
+                                            })
+                                        }
+                                    />
+                                    {formData.icon && (
+                                        <button
+                                            type="button"
+                                            className="custom-emoji-clear"
+                                            onClick={() =>
+                                                setFormData({
+                                                    ...formData,
+                                                    icon: "",
+                                                })
+                                            }
+                                        >
+                                            {t("categories.clearIcon")}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
                             <div className="goals-form-actions">
                                 <button
                                     type="button"
@@ -430,7 +504,11 @@ function SavingsGoals({
                                         <div className="goal-card-header">
                                             <div className="goal-card-title">
                                                 <span className="goal-icon-badge">
-                                                    {isDone ? (
+                                                    {goal.icon && goal.icon !== "target" ? (
+                                                        <span className="goal-emoji-glyph">
+                                                            {goal.icon}
+                                                        </span>
+                                                    ) : isDone ? (
                                                         <CheckCircle2 size={18} />
                                                     ) : (
                                                         <Target size={18} />

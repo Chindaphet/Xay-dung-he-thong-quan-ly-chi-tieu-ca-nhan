@@ -76,7 +76,7 @@ export const getDashboardOverview = async (startDate, endDate) => {
             supabase
                 .from("transactions")
                 .select(
-                    "*, categories(name, color, icon), payment_methods(name, type)"
+                    "*, categories(name, color, icon), payment_methods(*)"
                 )
                 .eq("user_id", userId)
                 .is("deleted_at", null)
@@ -91,6 +91,9 @@ export const getDashboardOverview = async (startDate, endDate) => {
     let totalExpenses = 0;
     const trendMap = new Map();
     const categoryMap = new Map();
+    const incomeCategoryMap = new Map();
+    const paymentMethodMap = new Map();
+    const incomePaymentMethodMap = new Map();
     const currencyMap = new Map();
 
     for (const row of rows || []) {
@@ -129,6 +132,34 @@ export const getDashboardOverview = async (startDate, endDate) => {
         if (row.type === "income") {
             totalIncome += amt;
             dayEntry.income += amt;
+
+            const incCatId = row.category_id;
+            if (!incomeCategoryMap.has(incCatId)) {
+                incomeCategoryMap.set(incCatId, {
+                    category_id: incCatId,
+                    category_name: row.categories?.name || "Unknown",
+                    category_color: row.categories?.color || "#10B981",
+                    category_icon: row.categories?.icon || null,
+                    total_amount: 0,
+                });
+            }
+            incomeCategoryMap.get(incCatId).total_amount += amt;
+
+            const incPmKey = row.payment_method_id || "unspecified";
+            if (!incomePaymentMethodMap.has(incPmKey)) {
+                incomePaymentMethodMap.set(incPmKey, {
+                    payment_method_id: incPmKey,
+                    payment_method_name: row.payment_methods?.name || null,
+                    payment_method_type: row.payment_methods?.type || null,
+                    payment_method_icon: row.payment_methods?.icon || null,
+                    payment_method_color: row.payment_methods?.color || null,
+                    total_amount: 0,
+                    count: 0,
+                });
+            }
+            const incPmEntry = incomePaymentMethodMap.get(incPmKey);
+            incPmEntry.total_amount += amt;
+            incPmEntry.count += 1;
         } else {
             totalExpenses += amt;
             dayEntry.expenses += amt;
@@ -139,11 +170,27 @@ export const getDashboardOverview = async (startDate, endDate) => {
                     category_id: catId,
                     category_name: row.categories?.name || "Unknown",
                     category_color: row.categories?.color || "#64748b",
-                    category_icon: row.categories?.icon || "tag",
+                    category_icon: row.categories?.icon || null,
                     total_amount: 0,
                 });
             }
             categoryMap.get(catId).total_amount += amt;
+
+            const pmKey = row.payment_method_id || "unspecified";
+            if (!paymentMethodMap.has(pmKey)) {
+                paymentMethodMap.set(pmKey, {
+                    payment_method_id: pmKey,
+                    payment_method_name: row.payment_methods?.name || null,
+                    payment_method_type: row.payment_methods?.type || null,
+                    payment_method_icon: row.payment_methods?.icon || null,
+                    payment_method_color: row.payment_methods?.color || null,
+                    total_amount: 0,
+                    count: 0,
+                });
+            }
+            const pmEntry = paymentMethodMap.get(pmKey);
+            pmEntry.total_amount += amt;
+            pmEntry.count += 1;
         }
     }
 
@@ -155,6 +202,18 @@ export const getDashboardOverview = async (startDate, endDate) => {
         (a, b) => b.total_amount - a.total_amount
     );
 
+    const incomeByCategory = Array.from(incomeCategoryMap.values()).sort(
+        (a, b) => b.total_amount - a.total_amount
+    );
+
+    const expenseByPaymentMethod = Array.from(paymentMethodMap.values()).sort(
+        (a, b) => b.total_amount - a.total_amount
+    );
+
+    const incomeByPaymentMethod = Array.from(
+        incomePaymentMethodMap.values()
+    ).sort((a, b) => b.total_amount - a.total_amount);
+
     const recentTransactions = (rows || []).slice(0, 10).map((row) => ({
         transactions_id: row.transactions_id,
         category_id: row.category_id,
@@ -163,6 +222,8 @@ export const getDashboardOverview = async (startDate, endDate) => {
         category_icon: row.categories?.icon || null,
         payment_method_id: row.payment_method_id,
         payment_method_name: row.payment_methods?.name || null,
+        payment_method_type: row.payment_methods?.type || null,
+        payment_method_icon: row.payment_methods?.icon || null,
         type: row.type,
         amount: row.amount,
         original_currency: row.original_currency || "VND",
@@ -184,6 +245,9 @@ export const getDashboardOverview = async (startDate, endDate) => {
             },
             incomeExpenseTrend,
             expenseByCategory,
+            incomeByCategory,
+            expenseByPaymentMethod,
+            incomeByPaymentMethod,
             recentTransactions,
             currencyBreakdown: Array.from(currencyMap.values()),
         },
@@ -200,6 +264,7 @@ const mapTransactionRow = (row) => ({
     category_icon: row.categories?.icon || null,
     payment_method_name: row.payment_methods?.name || null,
     payment_method_type: row.payment_methods?.type || null,
+    payment_method_icon: row.payment_methods?.icon || null,
 });
 
 export const getTransactions = async () => {
@@ -209,7 +274,7 @@ export const getTransactions = async () => {
             supabase
                 .from("transactions")
                 .select(
-                    "*, categories(name, color, icon), payment_methods(name, type)"
+                    "*, categories(name, color, icon), payment_methods(*)"
                 )
                 .eq("user_id", userId)
                 .is("deleted_at", null)
@@ -527,15 +592,42 @@ export const getPaymentMethods = async (includeInactive = false) => {
 
 export const createPaymentMethod = async (paymentMethodData) => {
     const userId = await getAuthUserId();
-    const { data, error } = await supabase
+    const basePayload = {
+        user_id: userId,
+        name: String(paymentMethodData.name || "").trim(),
+        type: paymentMethodData.type,
+    };
+    const iconValue = String(paymentMethodData.icon || "").trim() || null;
+    const colorValue = String(paymentMethodData.color || "").trim() || null;
+    const payload = {
+        ...basePayload,
+        ...(iconValue ? { icon: iconValue } : {}),
+        ...(colorValue ? { color: colorValue } : {}),
+    };
+
+    let { data, error } = await supabase
         .from("payment_methods")
-        .insert({
-            user_id: userId,
-            name: String(paymentMethodData.name || "").trim(),
-            type: paymentMethodData.type,
-        })
+        .insert(payload)
         .select("*")
         .single();
+
+    if (error && (iconValue || colorValue) && (error.code === "42703" || error.code === "PGRST204")) {
+        // Fallback if color column is not migrated yet (try keeping icon)
+        if (iconValue && colorValue) {
+            ({ data, error } = await supabase
+                .from("payment_methods")
+                .insert({ ...basePayload, icon: iconValue })
+                .select("*")
+                .single());
+        }
+        if (error && (error.code === "42703" || error.code === "PGRST204")) {
+            ({ data, error } = await supabase
+                .from("payment_methods")
+                .insert(basePayload)
+                .select("*")
+                .single());
+        }
+    }
 
     if (error) throwSupabaseError(error, "Failed to create payment method.");
     return { success: true, data };
@@ -546,19 +638,50 @@ export const updatePaymentMethod = async (
     paymentMethodData
 ) => {
     const userId = await getAuthUserId();
-    const updates = {};
+    const baseUpdates = {};
     if (paymentMethodData.name !== undefined)
-        updates.name = String(paymentMethodData.name).trim();
+        baseUpdates.name = String(paymentMethodData.name).trim();
     if (paymentMethodData.type !== undefined)
-        updates.type = paymentMethodData.type;
+        baseUpdates.type = paymentMethodData.type;
 
-    const { data, error } = await supabase
+    const updates = { ...baseUpdates };
+    const hasIconUpdate = paymentMethodData.icon !== undefined;
+    const hasColorUpdate = paymentMethodData.color !== undefined;
+    if (hasIconUpdate) {
+        updates.icon = String(paymentMethodData.icon || "").trim() || null;
+    }
+    if (hasColorUpdate) {
+        updates.color = String(paymentMethodData.color || "").trim() || null;
+    }
+
+    let { data, error } = await supabase
         .from("payment_methods")
         .update(updates)
         .eq("user_id", userId)
         .eq("payment_method_id", paymentMethodId)
         .select("*")
         .single();
+
+    if (error && (hasIconUpdate || hasColorUpdate) && (error.code === "42703" || error.code === "PGRST204")) {
+        if (hasIconUpdate && hasColorUpdate) {
+            ({ data, error } = await supabase
+                .from("payment_methods")
+                .update({ ...baseUpdates, icon: updates.icon })
+                .eq("user_id", userId)
+                .eq("payment_method_id", paymentMethodId)
+                .select("*")
+                .single());
+        }
+        if (error && (error.code === "42703" || error.code === "PGRST204")) {
+            ({ data, error } = await supabase
+                .from("payment_methods")
+                .update(baseUpdates)
+                .eq("user_id", userId)
+                .eq("payment_method_id", paymentMethodId)
+                .select("*")
+                .single());
+        }
+    }
 
     if (error) throwSupabaseError(error, "Failed to update payment method.");
     return { success: true, data };
@@ -792,6 +915,8 @@ const mapRecurringRow = (row) => ({
     category_color: row.categories?.color || null,
     category_icon: row.categories?.icon || null,
     payment_method_name: row.payment_methods?.name || null,
+    payment_method_type: row.payment_methods?.type || null,
+    payment_method_icon: row.payment_methods?.icon || null,
 });
 
 export const getRecurring = async () => {
@@ -1028,7 +1153,7 @@ export const getSmartAnalysis = async (startDate, endDate) => {
                     category_id: catId,
                     category_name: row.categories?.name || "Unknown",
                     category_color: row.categories?.color || "#64748b",
-                    category_icon: row.categories?.icon || "tag",
+                    category_icon: row.categories?.icon || null,
                     total_amount: 0,
                 });
             }
@@ -1108,30 +1233,19 @@ export const getSmartAnalysis = async (startDate, endDate) => {
         insights.push({
             type: "highest_spending_category",
             category_name: top.category_name,
+            category_icon: top.category_icon || null,
             total_amount: top.total_amount,
             percentage: top.percentage,
         });
     }
 
     const budgetMonth = `${endDate.slice(0, 7)}-01`;
-    const isFullMonth =
-        startDate.slice(0, 7) === endDate.slice(0, 7) &&
-        startDate === budgetMonth &&
-        endDate ===
-            new Date(
-                Date.UTC(
-                    Number(endDate.slice(0, 4)),
-                    Number(endDate.slice(5, 7)),
-                    0
-                )
-            )
-                .toISOString()
-                .slice(0, 10);
+    const isSameMonth = startDate.slice(0, 7) === endDate.slice(0, 7);
 
     let budgetAnalysis = null;
     const recommendations = [];
 
-    if (isFullMonth) {
+    if (isSameMonth) {
         const { data: monthlyBudget } = await supabase
             .from("budgets")
             .select("total_amount")
@@ -1238,7 +1352,7 @@ export const runSimulator = async (simulationData) => {
             ),
             supabase
                 .from("categories")
-                .select("category_id, name, type")
+                .select("category_id, name, type, icon")
                 .eq("user_id", userId)
                 .eq("is_active", true),
             supabase
@@ -1280,6 +1394,7 @@ export const runSimulator = async (simulationData) => {
         reductionDetails.push({
             categoryId: cat.category_id,
             categoryName: cat.name,
+            categoryIcon: cat.icon || null,
             actualSpent,
             reductionPercentage: pct,
             reductionAmount,
@@ -1360,6 +1475,7 @@ export const runSimulator = async (simulationData) => {
             expenseReductions: reductionDetails.map((item) => ({
                 categoryId: item.categoryId,
                 categoryName: item.categoryName,
+                categoryIcon: item.categoryIcon || null,
                 actualSpent: fmt(item.actualSpent),
                 reductionPercentage: item.reductionPercentage,
                 reductionAmount: fmt(item.reductionAmount),

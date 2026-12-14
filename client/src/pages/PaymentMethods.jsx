@@ -59,9 +59,24 @@ function PaymentMethods({
         }
     };
 
+    const PAYMENT_METHOD_EMOJIS = [
+        "💵",
+        "🏦",
+        "💳",
+        "📱",
+        "🪙",
+        "💎",
+        "🧾",
+        "🛍️",
+        "🌐",
+        "💼",
+    ];
+
     const [formData, setFormData] = useState({
         name: "",
         type: "cash",
+        icon: "",
+        color: "",
     });
 
     useEffect(() => {
@@ -88,6 +103,8 @@ function PaymentMethods({
         setFormData({
             name: "",
             type: "cash",
+            icon: "",
+            color: "",
         });
 
         setEditingId(null);
@@ -110,6 +127,8 @@ function PaymentMethods({
         setFormData({
             name: method.name,
             type: method.type || "cash",
+            icon: method.icon || "",
+            color: method.color || "",
         });
 
         setShowForm(true);
@@ -134,11 +153,15 @@ function PaymentMethods({
                 await updatePaymentMethod(editingId, {
                     name,
                     type: formData.type,
+                    icon: formData.icon.trim() || null,
+                    color: formData.color.trim() || null,
                 });
             } else {
                 await createPaymentMethod({
                     name,
                     type: formData.type,
+                    icon: formData.icon.trim() || null,
+                    color: formData.color.trim() || null,
                 });
             }
 
@@ -321,6 +344,92 @@ function PaymentMethods({
     </option>
 </CustomSelect>
                             </div>
+
+                            <div className="form-group">
+                                <label htmlFor="payment-icon">
+                                    {t("paymentMethods.iconOptional")}
+                                </label>
+                                <div className="emoji-picker-row">
+                                    {PAYMENT_METHOD_EMOJIS.map((emoji) => (
+                                        <button
+                                            key={emoji}
+                                            type="button"
+                                            className={`emoji-chip-btn ${
+                                                formData.icon === emoji ? "selected" : ""
+                                            }`}
+                                            onClick={() =>
+                                                setFormData((prev) => ({
+                                                    ...prev,
+                                                    icon: prev.icon === emoji ? "" : emoji,
+                                                }))
+                                            }
+                                        >
+                                            {emoji}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="custom-emoji-input-row">
+                                    <input
+                                        id="payment-icon"
+                                        type="text"
+                                        name="icon"
+                                        className="custom-emoji-input"
+                                        value={formData.icon}
+                                        onChange={handleInputChange}
+                                        placeholder={t("categories.customIconPlaceholder")}
+                                        maxLength={12}
+                                    />
+                                    {formData.icon && (
+                                        <button
+                                            type="button"
+                                            className="custom-emoji-clear"
+                                            onClick={() =>
+                                                setFormData((prev) => ({
+                                                    ...prev,
+                                                    icon: "",
+                                                }))
+                                            }
+                                        >
+                                            {t("categories.clearIcon")}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="form-group">
+                                <label htmlFor="payment-color">
+                                    {t("paymentMethods.colorOptional")}
+                                </label>
+                                <div className="payment-color-picker-row">
+                                    <input
+                                        id="payment-color"
+                                        type="color"
+                                        name="color"
+                                        className="payment-color-native"
+                                        value={formData.color || "#3B82F6"}
+                                        onChange={handleInputChange}
+                                    />
+                                    {formData.color && (
+                                        <>
+                                            <span className="payment-color-hex">
+                                                {formData.color.toUpperCase()}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="custom-emoji-clear"
+                                                onClick={() =>
+                                                    setFormData((prev) => ({
+                                                        ...prev,
+                                                        color: "",
+                                                    }))
+                                                }
+                                            >
+                                                {t("paymentMethods.clearColor")}
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
 <div className="payment-method-form-actions">
     <button
         type="submit"
@@ -401,18 +510,45 @@ function PaymentMethods({
                 <div className="payment-method-card-info">
                     <div className="payment-method-details">
                         <span className="payment-method-name">
+                            {method.color && (
+                                <span
+                                    className="payment-method-color-dot"
+                                    style={{ backgroundColor: method.color }}
+                                />
+                            )}
+                            {method.icon ? `${method.icon} ` : ""}
                             {method.name}
                         </span>
 
-                        <span
-                            className={`payment-method-status ${
-                                method.is_active ? "active" : "inactive"
-                            }`}
-                        >
-                            {method.is_active
-                                ? t("paymentMethods.active")
-                                : t("paymentMethods.inactive")}
-                        </span>
+                        <div className="payment-method-meta">
+                            {method.type && (
+                                <span className="payment-method-type-badge">
+                                    {t(
+                                        method.type === "bank_transfer"
+                                            ? "paymentMethods.bankTransfer"
+                                            : method.type === "credit_card"
+                                              ? "paymentMethods.creditCard"
+                                              : method.type === "debit_card"
+                                                ? "paymentMethods.debitCard"
+                                                : method.type === "e_wallet"
+                                                  ? "paymentMethods.eWallet"
+                                                  : method.type === "other"
+                                                    ? "paymentMethods.other"
+                                                    : "paymentMethods.cash"
+                                    )}
+                                </span>
+                            )}
+
+                            <span
+                                className={`payment-method-status ${
+                                    method.is_active ? "active" : "inactive"
+                                }`}
+                            >
+                                {method.is_active
+                                    ? t("paymentMethods.active")
+                                    : t("paymentMethods.inactive")}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
