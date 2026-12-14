@@ -702,3 +702,34 @@ BEGIN
             CHECK (exchange_rate > 0);
     END IF;
 END $$;
+
+
+-- ----------------------------------------------------------------------------
+-- 16. SAVINGS GOALS (Personal Target Tracking)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.savings_goals (
+    goal_id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+    name character varying(120) NOT NULL,
+    target_amount numeric(15,2) NOT NULL,
+    current_amount numeric(15,2) DEFAULT 0 NOT NULL,
+    currency character varying(10) DEFAULT 'VND' NOT NULL,
+    target_date date,
+    icon character varying(20) DEFAULT 'target',
+    color character varying(20) DEFAULT '#2563eb',
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT ck_savings_goals_target CHECK (target_amount > 0),
+    CONSTRAINT ck_savings_goals_current CHECK (current_amount >= 0),
+    CONSTRAINT ck_savings_goals_currency CHECK (currency IN ('VND', 'USD', 'THB'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_savings_goals_user ON public.savings_goals (user_id, created_at DESC);
+
+ALTER TABLE public.savings_goals ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "savings_goals_all_own" ON public.savings_goals;
+CREATE POLICY "savings_goals_all_own"
+    ON public.savings_goals FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
