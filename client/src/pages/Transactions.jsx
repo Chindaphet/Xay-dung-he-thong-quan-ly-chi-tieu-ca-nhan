@@ -1,5 +1,7 @@
 
 import {
+    Download,
+    FileText,
     Plus,
     Pencil,
     Trash2,
@@ -11,6 +13,8 @@ import CustomSelect from "../components/common/CustomSelect";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 import SummaryCards from "../components/dashboard/SummaryCards";
 import CurrencyBreakdown from "../components/common/CurrencyBreakdown";
+import MonthlyReportModal from "../components/transactions/MonthlyReportModal";
+import { exportTransactionsToCsv } from "../utils/exportCsv";
 import useLanguage from "../hooks/useLanguage";
 import useCurrency from "../hooks/useCurrency";
 import {
@@ -49,6 +53,39 @@ function Transactions({
     const [searchTerm, setSearchTerm] = useState("");
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
+    const [quickRange, setQuickRange] = useState("all");
+    const [showReportModal, setShowReportModal] = useState(false);
+
+    const applyQuickDateRange = (preset) => {
+        setQuickRange(preset);
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const toYmd = (d) =>
+            `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+        if (preset === "all") {
+            setStartDate("");
+            setEndDate("");
+        } else if (preset === "today") {
+            const today = toYmd(now);
+            setStartDate(today);
+            setEndDate(today);
+        } else if (preset === "last7") {
+            const start = new Date(now);
+            start.setDate(start.getDate() - 6);
+            setStartDate(toYmd(start));
+            setEndDate(toYmd(now));
+        } else if (preset === "thisMonth") {
+            const start = new Date(now.getFullYear(), now.getMonth(), 1);
+            setStartDate(toYmd(start));
+            setEndDate(toYmd(now));
+        } else if (preset === "lastMonth") {
+            const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const end = new Date(now.getFullYear(), now.getMonth(), 0);
+            setStartDate(toYmd(start));
+            setEndDate(toYmd(end));
+        }
+    };
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -409,13 +446,41 @@ const handleCancelDelete = () => {
                                 <div className="transactions-header">
                                     <h2>{t("transactions.allTransactions")}</h2>
 
-                                    <button
-                                        type="button"
-                                        className="add-transaction-button"
-                                        onClick={handleOpenForm}
-                                    >
-                                        <Plus size={18} strokeWidth={2} />{t("transactions.addTransaction")}
-                                    </button>
+                                    <div className="transactions-header-actions">
+                                        <button
+                                            type="button"
+                                            className="export-csv-button"
+                                            disabled={filteredTransactions.length === 0}
+                                            onClick={() => setShowReportModal(true)}
+                                        >
+                                            <FileText size={16} strokeWidth={2} />
+                                            {t("transactions.printReport")}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="export-csv-button"
+                                            disabled={filteredTransactions.length === 0}
+                                            onClick={() =>
+                                                exportTransactionsToCsv({
+                                                    transactions: filteredTransactions,
+                                                    categories,
+                                                    paymentMethods,
+                                                })
+                                            }
+                                        >
+                                            <Download size={16} strokeWidth={2} />
+                                            {t("transactions.exportCsv")}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="add-transaction-button"
+                                            onClick={handleOpenForm}
+                                        >
+                                            <Plus size={18} strokeWidth={2} />{t("transactions.addTransaction")}
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {/* Add Transaction Form */}
@@ -651,6 +716,28 @@ const handleCancelDelete = () => {
                                     </div>
                                 )}
 
+                                {/* Quick Date Filter Chips */}
+                                <div className="transaction-quick-ranges">
+                                    {[
+                                        { id: "all", label: t("transactions.quickAll") },
+                                        { id: "today", label: t("transactions.quickToday") },
+                                        { id: "last7", label: t("transactions.quickLast7") },
+                                        { id: "thisMonth", label: t("transactions.quickThisMonth") },
+                                        { id: "lastMonth", label: t("transactions.quickLastMonth") },
+                                    ].map((chip) => (
+                                        <button
+                                            key={chip.id}
+                                            type="button"
+                                            className={`quick-range-chip ${
+                                                quickRange === chip.id ? "active" : ""
+                                            }`}
+                                            onClick={() => applyQuickDateRange(chip.id)}
+                                        >
+                                            {chip.label}
+                                        </button>
+                                    ))}
+                                </div>
+
                                 {/* Transaction Filters */}
                                 <div className="transactions-filters">
                                     {/* Search */}
@@ -871,6 +958,14 @@ const handleCancelDelete = () => {
                     )}
                 </div>
             </main>
+            <MonthlyReportModal
+                isOpen={showReportModal}
+                onClose={() => setShowReportModal(false)}
+                transactions={filteredTransactions}
+                categories={categories}
+                startDate={startDate}
+                endDate={endDate}
+            />
         </div>
     );
 }
