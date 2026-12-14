@@ -43,7 +43,7 @@
     height: 68px;
     border-radius: 50%;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-size: 28px;
     font-weight: 700;
 }
@@ -90,7 +90,7 @@
     border: none;
     border-radius: 8px;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -292,7 +292,7 @@
 .profile-save-button {
     border: 1px solid var(--primary);
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
 }
 
 .profile-save-button:hover:not(:disabled) {
@@ -444,7 +444,7 @@
 }
 
 .profile-avatar-button:hover:not(:disabled) {
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     background: var(--primary);
 }
 

@@ -10,36 +10,38 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --primary: #7652d5;
-  --primary-dark: #6240bd;
-  --primary-light: #eee9fc;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --primary-light: #e0e7ff;
+  --on-primary: #ffffff;
 
-  --background: #f7f6fb;
+  --background: #f8fafc;
   --surface: #ffffff;
   --card-background: #ffffff;
-  --surface-muted: #f2effa;
-  --surface-hover: #f5f3fb;
+  --surface-muted: #f1f5f9;
+  --surface-hover: #eef2ff;
 
-  --text-primary: #27213b;
-  --text-secondary: #6e6882;
-  --text-muted: #9b95aa;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
 
-  --border: #eae6f3;
+  --border: #e2e8f0;
   --border-color: var(--border);
   --card-border: var(--border);
 
-  --success: #24a77a;
-  --danger: #e45d76;
-  --warning: #e7a23b;
+  --success: #16a34a;
+  --danger: #e11d48;
+  --warning: #d97706;
 
-  --tint-success: #e8f7f0;
+  --tint-success: #ecfdf5;
   --tint-danger: #fff1f2;
   --tint-warning: #fffbeb;
   --tint-info: #eff6ff;
-  --tint-primary: #f5f3ff;
+  --tint-primary: #eef2ff;
 
   --shadow:
-    0 4px 20px rgba(0, 0, 0, 0.05);
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.04);
 
   font-optical-sizing: auto;
 }
@@ -125,7 +127,7 @@ h4 {
 }
 
 ::selection {
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   background: var(--primary);
 }
 
@@ -142,31 +144,37 @@ h4 {
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --background: #14121d;
-  --surface: #1d1a29;
-  --card-background: #1d1a29;
-  --surface-muted: #262236;
-  --surface-hover: #2b263d;
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --on-primary: #ffffff;
 
-  --text-primary: #f2effa;
-  --text-secondary: #b4aec6;
-  --text-muted: #847e99;
+  --background: #0b0f19;
+  --surface: #131926;
+  --card-background: #131926;
+  --surface-muted: #1b2333;
+  --surface-hover: #222c40;
 
-  --border: #312c42;
+  --text-primary: #f8fafc;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
 
-  --success: #2ec995;
-  --danger: #f06a84;
+  --border: #243047;
 
-  --primary-light: rgba(118, 82, 213, 0.18);
+  --success: #22c55e;
+  --danger: #fb7185;
+  --warning: #f59e0b;
 
-  --tint-success: rgba(36, 167, 122, 0.16);
-  --tint-danger: rgba(228, 93, 118, 0.16);
-  --tint-warning: rgba(231, 162, 59, 0.16);
+  --primary-light: rgba(99, 102, 241, 0.2);
+
+  --tint-success: rgba(34, 197, 94, 0.14);
+  --tint-danger: rgba(251, 113, 133, 0.15);
+  --tint-warning: rgba(245, 158, 11, 0.15);
   --tint-info: rgba(99, 102, 241, 0.16);
-  --tint-primary: rgba(118, 82, 213, 0.18);
+  --tint-primary: rgba(99, 102, 241, 0.18);
 
   --shadow:
-    0 6px 24px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
 
@@ -312,7 +320,7 @@ select {
     padding: 3px 10px;
     border-radius: 999px;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
 }
 
 .currency-breakdown-count {
@@ -404,6 +412,7 @@ select {
     --primary: #2563eb;
     --primary-dark: #1d4ed8;
     --primary-light: #dbeafe;
+    --on-primary: #ffffff;
     --background: #f8fafc;
     --surface: #ffffff;
     --card-background: #ffffff;
@@ -420,89 +429,95 @@ select {
     --primary: #3b82f6;
     --primary-dark: #2563eb;
     --primary-light: rgba(59, 130, 246, 0.2);
-    --background: #0f172a;
-    --surface: #192134;
-    --card-background: #192134;
-    --surface-muted: #1e293b;
-    --surface-hover: #243147;
+    --on-primary: #ffffff;
+    --background: #0b1220;
+    --surface: #121b2d;
+    --card-background: #121b2d;
+    --surface-muted: #1a263e;
+    --surface-hover: #22314f;
     --text-primary: #f8fafc;
     --text-secondary: #94a3b8;
     --text-muted: #64748b;
-    --border: #26334d;
+    --border: #24334f;
     --tint-primary: rgba(59, 130, 246, 0.18);
 }
 
-/* 2. Emerald Wealth */
+/* 2. Emerald Wealth (Teal-Emerald Private Wealth) */
 :root[data-palette="emerald"] {
-    --primary: #059669;
-    --primary-dark: #047857;
-    --primary-light: #d1fae5;
-    --background: #f4fbf8;
+    --primary: #0d9488;
+    --primary-dark: #0f766e;
+    --primary-light: #ccfbf1;
+    --on-primary: #ffffff;
+    --background: #f6fbfa;
     --surface: #ffffff;
     --card-background: #ffffff;
-    --surface-muted: #ecfdf5;
-    --surface-hover: #e6f7ef;
-    --text-primary: #06281e;
-    --text-secondary: #4b635a;
-    --text-muted: #6b877d;
-    --border: #d7ebe2;
-    --tint-primary: #ecfdf5;
+    --surface-muted: #eef7f5;
+    --surface-hover: #e3f4f1;
+    --text-primary: #072622;
+    --text-secondary: #47635f;
+    --text-muted: #64827d;
+    --border: #d5e7e3;
+    --tint-primary: #f0fdfa;
 }
 
 :root[data-theme="dark"][data-palette="emerald"] {
-    --primary: #10b981;
-    --primary-dark: #059669;
-    --primary-light: rgba(16, 185, 129, 0.2);
-    --background: #07110e;
-    --surface: #0f1d18;
-    --card-background: #0f1d18;
-    --surface-muted: #162922;
-    --surface-hover: #1b332b;
-    --text-primary: #ecfdf5;
-    --text-secondary: #9db8ae;
-    --text-muted: #6b877d;
-    --border: #1e382f;
-    --tint-primary: rgba(16, 185, 129, 0.18);
+    --primary: #14b8a6;
+    --primary-dark: #0d9488;
+    --primary-light: rgba(20, 184, 166, 0.2);
+    --on-primary: #042f2e;
+    --background: #090f0e;
+    --surface: #111a18;
+    --card-background: #111a18;
+    --surface-muted: #182523;
+    --surface-hover: #20312e;
+    --text-primary: #f0fdfa;
+    --text-secondary: #9ab5b0;
+    --text-muted: #68847f;
+    --border: #223733;
+    --tint-primary: rgba(20, 184, 166, 0.18);
 }
 
-/* 3. Executive Navy & Gold */
+/* 3. Executive Navy & Sovereign Gold */
 :root[data-palette="gold"] {
-    --primary: #b45309;
-    --primary-dark: #92400e;
+    --primary: #a16207;
+    --primary-dark: #854d0e;
     --primary-light: #fef3c7;
-    --background: #f8fafc;
+    --on-primary: #ffffff;
+    --background: #faf9f6;
     --surface: #ffffff;
     --card-background: #ffffff;
-    --surface-muted: #f1f5f9;
-    --surface-hover: #fef9eb;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --border: #e2e8f0;
+    --surface-muted: #f4f1ea;
+    --surface-hover: #fdf8e8;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --border: #e7e2d8;
     --tint-primary: #fffbeb;
 }
 
 :root[data-theme="dark"][data-palette="gold"] {
-    --primary: #d97706;
-    --primary-dark: #b45309;
-    --primary-light: rgba(217, 119, 6, 0.2);
-    --background: #0b1120;
-    --surface: #151d30;
-    --card-background: #151d30;
-    --surface-muted: #1e2940;
-    --surface-hover: #25334f;
+    --primary: #d4af37;
+    --primary-dark: #b89124;
+    --primary-light: rgba(212, 175, 55, 0.18);
+    --on-primary: #0b1120;
+    --background: #090e1a;
+    --surface: #11192b;
+    --card-background: #11192b;
+    --surface-muted: #18233b;
+    --surface-hover: #202e4d;
     --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --border: #26334d;
-    --tint-primary: rgba(217, 119, 6, 0.2);
+    --text-secondary: #9ca9bf;
+    --text-muted: #6b7a94;
+    --border: #253454;
+    --tint-primary: rgba(212, 175, 55, 0.16);
 }
 
-/* 4. Swiss Minimalist Monochrome */
+/* 4. Swiss Minimalist Monochrome (Vercel / Apple Card Luxury) */
 :root[data-palette="minimal"] {
     --primary: #18181b;
     --primary-dark: #09090b;
     --primary-light: #f4f4f5;
+    --on-primary: #ffffff;
     --background: #fafafa;
     --surface: #ffffff;
     --card-background: #ffffff;
@@ -516,14 +531,15 @@ select {
 }
 
 :root[data-theme="dark"][data-palette="minimal"] {
-    --primary: #52525b;
-    --primary-dark: #3f3f46;
-    --primary-light: rgba(255, 255, 255, 0.12);
+    --primary: #fafafa;
+    --primary-dark: #e4e4e7;
+    --primary-light: rgba(255, 255, 255, 0.14);
+    --on-primary: #09090b;
     --background: #09090b;
-    --surface: #141417;
-    --card-background: #141417;
-    --surface-muted: #1e1e24;
-    --surface-hover: #27272f;
+    --surface: #121215;
+    --card-background: #121215;
+    --surface-muted: #1c1c21;
+    --surface-hover: #26262d;
     --text-primary: #fafafa;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
@@ -537,7 +553,7 @@ select {
    all 5 palettes and both Light & Dark modes.
 ============================================================ */
 
-/* 1. Primary CTA Buttons — subtle sheen, depth shadow & tactile press */
+/* 1. Primary CTA Buttons โ€” subtle sheen, depth shadow & tactile press */
 .add-transaction-button,
 .save-transaction-button,
 .category-save-button,
@@ -551,23 +567,26 @@ select {
 .settings-save-button,
 .add-payment-method-button,
 .save-payment-method-button,
+.payment-method-save-button,
+.page-content:has(.payment-method-grid) .page-header > button,
+.savings-add-btn,
 .simulator-run-button,
 .auth-submit-button {
     position: relative;
     background: linear-gradient(
         180deg,
-        color-mix(in srgb, var(--primary) 88%, #ffffff) 0%,
+        color-mix(in srgb, var(--primary) 90%, #ffffff) 0%,
         var(--primary) 100%
     );
-    color: #ffffff;
-    border: 1px solid color-mix(in srgb, var(--primary) 78%, #ffffff);
+    color: var(--on-primary, #ffffff);
+    border: 1px solid color-mix(in srgb, var(--primary) 80%, #ffffff);
     border-radius: 10px;
     font-weight: 600;
     letter-spacing: -0.01em;
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.22),
         0 1px 2px rgba(0, 0, 0, 0.16),
-        0 4px 12px color-mix(in srgb, var(--primary) 28%, transparent);
+        0 4px 12px color-mix(in srgb, var(--primary) 26%, transparent);
     transition:
         transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 160ms ease,
@@ -779,13 +798,14 @@ select {
     transform: scale(0.95);
 }
 
-/* 6. Active Currency Chips & Palette Cards — refined elevated craft */
+/* 6. Active Currency Chips & Palette Cards โ€” refined elevated craft */
 .settings-currency-chip.active {
     background: linear-gradient(
         180deg,
-        color-mix(in srgb, var(--primary) 88%, #ffffff) 0%,
+        color-mix(in srgb, var(--primary) 90%, #ffffff) 0%,
         var(--primary) 100%
     );
+    color: var(--on-primary, #ffffff);
     border-color: color-mix(in srgb, var(--primary) 75%, #ffffff);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.22),
@@ -806,6 +826,7 @@ select {
 }
 
 .chart-period-controls button.active {
+    color: var(--on-primary, #ffffff);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.2),
         0 2px 8px color-mix(in srgb, var(--primary) 30%, transparent);
@@ -851,4 +872,200 @@ a {
 :root[data-theme="dark"] .header-notification-button:hover,
 :root[data-theme="dark"] .header-user-trigger:hover {
     background: var(--surface-hover);
+}
+
+
+/* Shared Emoji / Custom Icon Picker (Categories, Payment Methods, Savings Goals) */
+.emoji-picker-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.emoji-chip-btn {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.emoji-chip-btn:hover {
+    border-color: var(--primary);
+    background: var(--surface-hover);
+    transform: translateY(-1px);
+}
+
+.emoji-chip-btn.selected {
+    border-color: var(--primary);
+    background: var(--tint-info);
+    box-shadow: 0 0 0 2px var(--ring-primary);
+}
+
+.custom-emoji-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.custom-emoji-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.custom-emoji-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--ring-primary);
+}
+
+.custom-emoji-clear {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s ease;
+}
+
+.custom-emoji-clear:hover {
+    border-color: var(--danger, #ef4444);
+    color: var(--danger, #ef4444);
+}
+
+.goal-emoji-field {
+    margin-top: 14px;
+}
+
+.goal-emoji-glyph {
+    font-size: 20px;
+    line-height: 1;
+}
+
+
+/* ============================================================
+   PRODUCTION POLISH LAYER (UI/UX Pro Max)
+   - Frosted-glass sticky header
+   - Machined card surface depth (Light & Dark)
+   - Crisp KPI typography (-0.025em)
+   - High-contrast --on-primary ink across all 5 themes
+============================================================ */
+
+/* Frosted glass top header (with z-index so dropdowns always stay above page controls) */
+.dashboard-header,
+.top-header {
+    position: relative;
+    z-index: 60;
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Crisp financial KPI typography */
+.summary-card-amount,
+.doughnut-center strong,
+.analysis-card strong,
+.budget-summary-card strong,
+.achievement-stat-head strong,
+.savings-summary-card strong,
+.page-header h1 {
+    letter-spacing: -0.025em;
+}
+
+/* Machined surface depth for cards */
+.summary-card,
+.chart-card,
+.recent-transactions-card,
+.currency-breakdown-card,
+.analysis-panel,
+.analysis-card,
+.budget-summary-card,
+.budget-progress-card,
+.payment-method-card,
+.category-card,
+.achievement-stat-card,
+.achievement-badge-card,
+.goal-card,
+.settings-card {
+    box-shadow: var(--shadow);
+}
+
+:root[data-theme="dark"] .summary-card,
+:root[data-theme="dark"] .chart-card,
+:root[data-theme="dark"] .recent-transactions-card,
+:root[data-theme="dark"] .currency-breakdown-card,
+:root[data-theme="dark"] .analysis-panel,
+:root[data-theme="dark"] .analysis-card,
+:root[data-theme="dark"] .budget-summary-card,
+:root[data-theme="dark"] .budget-progress-card,
+:root[data-theme="dark"] .payment-method-card,
+:root[data-theme="dark"] .category-card,
+:root[data-theme="dark"] .achievement-stat-card,
+:root[data-theme="dark"] .achievement-badge-card,
+:root[data-theme="dark"] .goal-card,
+:root[data-theme="dark"] .settings-card {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Ensure --on-primary ink on all primary-filled pills/buttons (esp. Minimal Dark & Gold Dark) */
+.sidebar-item.active,
+.sidebar-nav-link.active,
+.quick-range-btn.active,
+.settings-mode-button.active,
+.settings-palette-check {
+    color: var(--on-primary, #ffffff);
+}
+
+/* Keep light-ink primary buttons crisp in Minimal Dark & Gold Dark without washed-out top sheen */
+:root[data-theme="dark"][data-palette="minimal"] .add-transaction-button,
+:root[data-theme="dark"][data-palette="minimal"] .save-transaction-button,
+:root[data-theme="dark"][data-palette="minimal"] .category-save-button,
+:root[data-theme="dark"][data-palette="minimal"] .add-category-button,
+:root[data-theme="dark"][data-palette="minimal"] .save-recurring-button,
+:root[data-theme="dark"][data-palette="minimal"] .add-recurring-button,
+:root[data-theme="dark"][data-palette="minimal"] .budget-add-category-button,
+:root[data-theme="dark"][data-palette="minimal"] .budget-save-button,
+:root[data-theme="dark"][data-palette="minimal"] .profile-edit-button,
+:root[data-theme="dark"][data-palette="minimal"] .profile-save-button,
+:root[data-theme="dark"][data-palette="minimal"] .settings-save-button,
+:root[data-theme="dark"][data-palette="minimal"] .add-payment-method-button,
+:root[data-theme="dark"][data-palette="minimal"] .save-payment-method-button,
+:root[data-theme="dark"][data-palette="minimal"] .payment-method-save-button,
+:root[data-theme="dark"][data-palette="minimal"] .page-content:has(.payment-method-grid) .page-header > button,
+:root[data-theme="dark"][data-palette="minimal"] .savings-add-btn,
+:root[data-theme="dark"][data-palette="minimal"] .simulator-run-button,
+:root[data-theme="dark"][data-palette="minimal"] .auth-submit-button {
+    background: #fafafa;
+    color: #09090b;
+    border-color: #ffffff;
+    box-shadow: 0 2px 10px rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="dark"][data-palette="minimal"] .add-transaction-button:hover:not(:disabled),
+:root[data-theme="dark"][data-palette="minimal"] .save-transaction-button:hover:not(:disabled),
+:root[data-theme="dark"][data-palette="minimal"] .page-content:has(.payment-method-grid) .page-header > button:hover:not(:disabled),
+:root[data-theme="dark"][data-palette="minimal"] .savings-add-btn:hover:not(:disabled) {
+    background: #e4e4e7;
+    color: #09090b;
 }

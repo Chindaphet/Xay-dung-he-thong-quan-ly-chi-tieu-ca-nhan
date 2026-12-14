@@ -1,7 +1,7 @@
 
 /* ========================================
    01. BUDGET PAGE LAYOUT
-   โครงสร้างหลักของหน้า Budget
+   เนเธเธฃเธเธชเธฃเนเธฒเธเธซเธฅเธฑเธเธเธญเธเธซเธเนเธฒ Budget
 ======================================== */
 .budget-content {
     display: flex;
@@ -11,7 +11,7 @@
 
 /* ========================================
    02. PAGE HEADING
-   หัวข้อหน้าและตัวเลือกเดือน
+   เธซเธฑเธงเธเนเธญเธซเธเนเธฒเนเธฅเธฐเธ•เธฑเธงเน€เธฅเธทเธญเธเน€เธ”เธทเธญเธ
 ======================================== */
 .budget-page-heading {
     display: flex;
@@ -92,7 +92,7 @@
 
 /* ========================================
    03. SUMMARY CARDS
-   การ์ด Total Budget, Total Spent, Remaining
+   เธเธฒเธฃเนเธ” Total Budget, Total Spent, Remaining
 ======================================== */
 .budget-summary-grid {
     display: grid;
@@ -123,7 +123,7 @@
 
 /* ========================================
    04. SUMMARY CARD HEADER
-   ชื่อการ์ดและปุ่ม Edit ของ Total Budget
+   เธเธทเนเธญเธเธฒเธฃเนเธ”เนเธฅเธฐเธเธธเนเธก Edit เธเธญเธ Total Budget
 ======================================== */
 .budget-summary-header {
     display: flex;
@@ -145,7 +145,7 @@
 
 /* ========================================
    05. TOTAL BUDGET CREATE FORM
-   ฟอร์มสร้างงบประมาณรายเดือน
+   เธเธญเธฃเนเธกเธชเธฃเนเธฒเธเธเธเธเธฃเธฐเธกเธฒเธ“เธฃเธฒเธขเน€เธ”เธทเธญเธ
 ======================================== */
 .budget-create-form {
     width: 100%;
@@ -187,7 +187,7 @@
 
 /* ========================================
    06. TOTAL BUDGET EDIT
-   ปุ่มและฟอร์มแก้ไขงบประมาณรวม
+   เธเธธเนเธกเนเธฅเธฐเธเธญเธฃเนเธกเนเธเนเนเธเธเธเธเธฃเธฐเธกเธฒเธ“เธฃเธงเธก
 ======================================== */
 .budget-edit-button {
     margin-top: 12px;
@@ -203,7 +203,7 @@
 }
 .budget-edit-button:hover {
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
 }
 .budget-edit-form {
     width: 100%;
@@ -232,7 +232,7 @@
 }
 .budget-edit-actions button:first-child {
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
 }
 .budget-edit-actions button:first-child:hover:not(:disabled) {
     opacity: 0.9;
@@ -251,7 +251,7 @@
 
 /* ========================================
    07. FORM BUTTONS AND ERRORS
-   ปุ่มบันทึก ข้อความผิดพลาด และสถานะปุ่ม
+   เธเธธเนเธกเธเธฑเธเธ—เธถเธ เธเนเธญเธเธงเธฒเธกเธเธดเธ”เธเธฅเธฒเธ” เนเธฅเธฐเธชเธ–เธฒเธเธฐเธเธธเนเธก
 ======================================== */
 .budget-create-form button {
     width: 100%;
@@ -259,7 +259,7 @@
     border: none;
     border-radius: 10px;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -282,7 +282,7 @@
 
 /* ========================================
    08. BUDGET PROGRESS
-   แถบแสดงความคืบหน้าการใช้งบประมาณรวม
+   เนเธ–เธเนเธชเธ”เธเธเธงเธฒเธกเธเธทเธเธซเธเนเธฒเธเธฒเธฃเนเธเนเธเธเธเธฃเธฐเธกเธฒเธ“เธฃเธงเธก
 ======================================== */
 .budget-progress-card {
     padding: 24px;
@@ -345,7 +345,7 @@
 
 /* ========================================
    09. CATEGORY BUDGET SECTION
-   กล่องหลักและรายการ Category Budgets
+   เธเธฅเนเธญเธเธซเธฅเธฑเธเนเธฅเธฐเธฃเธฒเธขเธเธฒเธฃ Category Budgets
 ======================================== */
 .budget-category-count {
     display: inline-flex;
@@ -355,7 +355,7 @@
     background-color: var(--primary);
     border: none;
     border-radius: 8px;
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -379,7 +379,7 @@
 
 /* ========================================
    10. CATEGORY BUDGET CARD
-   การ์ดแสดงข้อมูลงบประมาณแต่ละหมวดหมู่
+   เธเธฒเธฃเนเธ”เนเธชเธ”เธเธเนเธญเธกเธนเธฅเธเธเธเธฃเธฐเธกเธฒเธ“เนเธ•เนเธฅเธฐเธซเธกเธงเธ”เธซเธกเธนเน
 ======================================== */
 
 .budget-category-card {
@@ -418,7 +418,7 @@
 
 /* ========================================
    11. CATEGORY BUDGET AMOUNT
-   ยอดงบประมาณ ยอดใช้จ่าย และยอดคงเหลือ
+   เธขเธญเธ”เธเธเธเธฃเธฐเธกเธฒเธ“ เธขเธญเธ”เนเธเนเธเนเธฒเธข เนเธฅเธฐเธขเธญเธ”เธเธเน€เธซเธฅเธทเธญ
 ======================================== */
 
 .budget-category-amount {
@@ -439,7 +439,7 @@
 
 /* ========================================
    12. CATEGORY BUDGET STATUS
-   สถานะ Within Budget และ Exceeded
+   เธชเธ–เธฒเธเธฐ Within Budget เนเธฅเธฐ Exceeded
 ======================================== */
 
 .budget-category-exceeded {
@@ -473,7 +473,7 @@
 
 /* ========================================
    13. CATEGORY BUDGET PROGRESS
-   แถบความคืบหน้าของแต่ละหมวดหมู่
+   เนเธ–เธเธเธงเธฒเธกเธเธทเธเธซเธเนเธฒเธเธญเธเนเธ•เนเธฅเธฐเธซเธกเธงเธ”เธซเธกเธนเน
 ======================================== */
 
 .budget-category-progress-track {
@@ -507,7 +507,7 @@
 
 /* ========================================
    14. CATEGORY BUDGET WARNING
-   คำเตือนเมื่องบหมวดหมู่รวมเกิน Total Budget
+   เธเธณเน€เธ•เธทเธญเธเน€เธกเธทเนเธญเธเธเธซเธกเธงเธ”เธซเธกเธนเนเธฃเธงเธกเน€เธเธดเธ Total Budget
 ======================================== */
 
 .budget-allocation-warning {
@@ -534,7 +534,7 @@
 
 /* ========================================
    15. CATEGORY BUDGET CREATE FORM
-   ฟอร์มเพิ่มงบประมาณให้หมวดหมู่
+   เธเธญเธฃเนเธกเน€เธเธดเนเธกเธเธเธเธฃเธฐเธกเธฒเธ“เนเธซเนเธซเธกเธงเธ”เธซเธกเธนเน
 ======================================== */
 
 .budget-category-form {
@@ -565,7 +565,7 @@
     border: none;
     border-radius: 9px;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -602,7 +602,7 @@
 
 /* ========================================
    16. CATEGORY BUDGET EDIT FORM
-   ฟอร์มแก้ไขจำนวนเงินของหมวดหมู่
+   เธเธญเธฃเนเธกเนเธเนเนเธเธเธณเธเธงเธเน€เธเธดเธเธเธญเธเธซเธกเธงเธ”เธซเธกเธนเน
 ======================================== */
 
 .budget-category-edit-form {
@@ -641,7 +641,7 @@
     border: 1px solid var(--primary);
     border-radius: 8px;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -671,7 +671,7 @@
 
 /* ========================================
    17. CATEGORY BUDGET ACTIONS
-   ปุ่ม Edit และ Delete ของแต่ละหมวดหมู่
+   เธเธธเนเธก Edit เนเธฅเธฐ Delete เธเธญเธเนเธ•เนเธฅเธฐเธซเธกเธงเธ”เธซเธกเธนเน
 ======================================== */
 
 .budget-category-actions {
@@ -683,10 +683,10 @@
 
 .budget-edit-category-button {
     padding: 8px 14px;
-    border: 1px solid var(--primary);
+    border: 1px solid var(--border);
     border-radius: 8px;
-    background: var(--tint-info);
-    color: var(--primary);
+    background: var(--surface-muted);
+    color: var(--text-primary);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -695,7 +695,8 @@
 
 .budget-edit-category-button:hover {
     background: var(--primary);
-    color: #ffffff;
+    border-color: var(--primary);
+    color: var(--on-primary, #ffffff);
     transform: translateY(-1px);
 }
 
@@ -705,9 +706,9 @@
 
 .budget-delete-category-button {
     padding: 8px 14px;
-    border: 1px solid #fecaca;
+    border: 1px solid rgba(239, 68, 68, 0.45);
     border-radius: 8px;
-    background: var(--tint-danger);
+    background: rgba(239, 68, 68, 0.14);
     color: #dc2626;
     font-size: 12px;
     font-weight: 600;
@@ -715,10 +716,17 @@
     transition: all 0.2s ease;
 }
 
+[data-theme="dark"] .budget-delete-category-button {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(239, 68, 68, 0.18);
+}
+
 .budget-delete-category-button:hover:not(:disabled) {
     background: #dc2626;
     border-color: #dc2626;
     color: #ffffff;
+    transform: translateY(-1px);
 }
 
 .budget-delete-category-button:disabled {
@@ -729,7 +737,7 @@
 
 /* ========================================
    18. EMPTY / LOADING / ERROR
-   ข้อความเมื่อไม่มีข้อมูล กำลังโหลด หรือเกิดข้อผิดพลาด
+   เธเนเธญเธเธงเธฒเธกเน€เธกเธทเนเธญเนเธกเนเธกเธตเธเนเธญเธกเธนเธฅ เธเธณเธฅเธฑเธเนเธซเธฅเธ” เธซเธฃเธทเธญเน€เธเธดเธ”เธเนเธญเธเธดเธ”เธเธฅเธฒเธ”
 ======================================== */
 
 .budget-message,
@@ -762,7 +770,7 @@
 .budget-error button {
     margin-top: 10px;
     padding: 9px 16px;
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     background: var(--primary);
     border: none;
     border-radius: 7px;
@@ -774,7 +782,7 @@
 
 /* ========================================
    19. RESPONSIVE - TABLET
-   การปรับหน้าจอแท็บเล็ต
+   เธเธฒเธฃเธเธฃเธฑเธเธซเธเนเธฒเธเธญเนเธ—เนเธเน€เธฅเนเธ•
 ======================================== */
 
 @media (max-width: 900px) {
@@ -786,7 +794,7 @@
 
 /* ========================================
    20. RESPONSIVE - MOBILE
-   การปรับหน้าจอมือถือ
+   เธเธฒเธฃเธเธฃเธฑเธเธซเธเนเธฒเธเธญเธกเธทเธญเธ–เธทเธญ
 ======================================== */
 
 @media (max-width: 600px) {
@@ -970,6 +978,6 @@
 .budget-month-grid button.active {
     border-color: var(--primary);
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-weight: 600;
 }

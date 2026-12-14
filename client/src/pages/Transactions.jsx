@@ -15,6 +15,10 @@ import SummaryCards from "../components/dashboard/SummaryCards";
 import CurrencyBreakdown from "../components/common/CurrencyBreakdown";
 import MonthlyReportModal from "../components/transactions/MonthlyReportModal";
 import { exportTransactionsToCsv } from "../utils/exportCsv";
+import {
+    formatCategoryLabel,
+    formatPaymentMethodLabel,
+} from "../utils/entityLabels";
 import useLanguage from "../hooks/useLanguage";
 import useCurrency from "../hooks/useCurrency";
 import {
@@ -569,7 +573,9 @@ const handleCancelDelete = () => {
                                                                 key={category.category_id}
                                                                 value={category.category_id}
                                                             >
-                                                                {category.name}
+                                                                {category.icon
+                                                                    ? `${category.icon} ${category.name}`
+                                                                    : category.name}
                                                             </option>
                                                         ))}
                                                 </CustomSelect>
@@ -595,14 +601,32 @@ const handleCancelDelete = () => {
                                                         {t("transactions.selectPaymentMethod")}
                                                     </option>
 
-                                                    {paymentMethods.map((method) => (
-                                                        <option
-                                                            key={method.payment_method_id}
-                                                            value={method.payment_method_id}
-                                                        >
-                                                            {method.name}
-                                                        </option>
-                                                    ))}
+                                                    {paymentMethods.map((method) => {
+                                                        const typeKey =
+                                                            method.type === "bank_transfer"
+                                                                ? "paymentMethods.bankTransfer"
+                                                                : method.type === "credit_card"
+                                                                  ? "paymentMethods.creditCard"
+                                                                  : method.type === "debit_card"
+                                                                    ? "paymentMethods.debitCard"
+                                                                    : method.type === "e_wallet"
+                                                                      ? "paymentMethods.eWallet"
+                                                                      : method.type === "other"
+                                                                        ? "paymentMethods.other"
+                                                                        : method.type === "cash"
+                                                                          ? "paymentMethods.cash"
+                                                                          : null;
+                                                        const prefix = method.icon ? `${method.icon} ` : "";
+                                                        const suffix = typeKey ? ` (${t(typeKey)})` : "";
+                                                        return (
+                                                            <option
+                                                                key={method.payment_method_id}
+                                                                value={method.payment_method_id}
+                                                            >
+                                                                {`${prefix}${method.name}${suffix}`}
+                                                            </option>
+                                                        );
+                                                    })}
                                                 </CustomSelect>
                                             </div>
 
@@ -822,7 +846,9 @@ const handleCancelDelete = () => {
                                                 key={category.category_id}
                                                 value={category.category_id}
                                             >
-                                                {category.name}
+                                                {category.icon
+                                                    ? `${category.icon} ${category.name}`
+                                                    : category.name}
                                             </option>
                                         ))}
                                     </CustomSelect>
@@ -864,6 +890,16 @@ const handleCancelDelete = () => {
                                                         (item) =>
                                                             item.category_id === transaction.category_id
                                                     );
+                                                    const paymentMethod = paymentMethods.find(
+                                                        (item) =>
+                                                            item.payment_method_id === transaction.payment_method_id
+                                                    );
+                                                    const paymentLabel = formatPaymentMethodLabel(
+                                                        paymentMethod?.name || transaction.payment_method_name,
+                                                        paymentMethod?.type || transaction.payment_method_type,
+                                                        paymentMethod?.icon || transaction.payment_method_icon,
+                                                        t
+                                                    );
 
                                                     return (
                                                         <tr key={transaction.transactions_id}>
@@ -892,9 +928,24 @@ const handleCancelDelete = () => {
                                                                 )}
                                                             </td>
                                                             <td data-label={t("transactions.date")}>{new Date(transaction.transaction_date).toLocaleDateString("en-GB")}</td>
-                                                            <td data-label={t("transactions.description")}>{transaction.description || "-"}</td>
-                                                            <td data-label={t("transactions.category")}>{category?.name || t("transactions.unknown")}</td>
-                                                            <td data-label={t("transactions.transactionType")}>{transaction.type}</td>
+                                                            <td data-label={t("transactions.description")}>
+                                                                <div className="transaction-description">
+                                                                    <strong>{transaction.description || "-"}</strong>
+                                                                    {paymentLabel && <span>{paymentLabel}</span>}
+                                                                </div>
+                                                            </td>
+                                                            <td data-label={t("transactions.category")}>
+                                                                {formatCategoryLabel(
+                                                                    category?.name || transaction.category_name,
+                                                                    category?.icon || transaction.category_icon,
+                                                                    t("transactions.unknown")
+                                                                )}
+                                                            </td>
+                                                            <td data-label={t("transactions.transactionType")}>
+                                                                {transaction.type === "income"
+                                                                    ? t("transactions.income")
+                                                                    : t("transactions.expense")}
+                                                            </td>
                                                             <td data-label={t("transactions.amount")}>
                                                                 {formatExactCurrency(
                                                                     transaction.original_amount ?? transaction.amount,

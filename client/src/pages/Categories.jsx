@@ -526,10 +526,35 @@ const confirmDeleteCategory = async () => {
     ))}
 </div>
 
-<p className="category-icon-preview">
-    {t("categories.selectedIcon")}:{" "}
-    {formData.icon || t("categories.none")}
-</p>
+<div className="custom-emoji-input-row">
+    <input
+        type="text"
+        className="custom-emoji-input"
+        value={formData.icon}
+        maxLength={12}
+        placeholder={t("categories.customIconPlaceholder")}
+        onChange={(event) =>
+            setFormData((previous) => ({
+                ...previous,
+                icon: event.target.value,
+            }))
+        }
+    />
+    {formData.icon && (
+        <button
+            type="button"
+            className="custom-emoji-clear"
+            onClick={() =>
+                setFormData((previous) => ({
+                    ...previous,
+                    icon: "",
+                }))
+            }
+        >
+            {t("categories.clearIcon")}
+        </button>
+    )}
+</div>
 
 </div>
         <div className="category-form-actions">

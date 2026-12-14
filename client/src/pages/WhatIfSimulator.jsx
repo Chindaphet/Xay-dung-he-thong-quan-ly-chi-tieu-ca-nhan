@@ -18,6 +18,7 @@ import {
     getCategories,
     runSimulator,
 } from "../services/api";
+import { formatCategoryLabel } from "../utils/entityLabels";
 import "../styles/what-if-simulator.css";
 
 // Get current month in YYYY-MM format
@@ -357,7 +358,12 @@ function WhatIfSimulator({
                                             key={category.category_id}
                                         >
                                             <div className="simulator-category-info">
-                                                <strong>{category.name}</strong>
+                                                <strong>
+                                                    {formatCategoryLabel(
+                                                        category.name,
+                                                        category.icon
+                                                    )}
+                                                </strong>
 
                                                 <span>
                                                     {t("whatIfSimulator.currentCategoryBudget")}:{" "}
@@ -463,7 +469,12 @@ function WhatIfSimulator({
                         key={item.categoryId}
                     >
                         <div className="simulator-category-info">
-                            <strong>{item.categoryName}</strong>
+                            <strong>
+                                {formatCategoryLabel(
+                                    item.categoryName,
+                                    item.categoryIcon
+                                )}
+                            </strong>
                             <span>
                                 {t("whatIfSimulator.currentBudget")}:{" "}
                                 {formatMoney(item.budgetAmount)}
@@ -651,8 +662,11 @@ function WhatIfSimulator({
                         key={item.categoryId}
                     >
                         <span>
-                            {item.categoryName} (
-                            {formatPercentage(item.reductionPercentage)})
+                            {formatCategoryLabel(
+                                item.categoryName,
+                                item.categoryIcon
+                            )}{" "}
+                            ({formatPercentage(item.reductionPercentage)})
                         </span>
 
                         <strong>

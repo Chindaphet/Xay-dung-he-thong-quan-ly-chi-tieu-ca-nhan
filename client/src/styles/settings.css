@@ -102,7 +102,7 @@
     border: none;
     border-radius: 10px;
     background: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -369,7 +369,7 @@
 .settings-currency-chip.active {
     background: var(--primary);
     border-color: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
 }
 
 .settings-currency-chip:disabled {

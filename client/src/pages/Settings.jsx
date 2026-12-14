@@ -399,27 +399,27 @@ function Settings({
                                         {
                                             id: "violet",
                                             name: t("settings.paletteViolet"),
-                                            swatches: ["#7652d5", "#1d1a29", "#a78bfa"],
+                                            swatches: ["#4f46e5", "#0b0f19", "#818cf8"],
                                         },
                                         {
                                             id: "ocean",
                                             name: t("settings.paletteOcean"),
-                                            swatches: ["#2563eb", "#0f172a", "#22c55e"],
+                                            swatches: ["#2563eb", "#0b1220", "#38bdf8"],
                                         },
                                         {
                                             id: "emerald",
                                             name: t("settings.paletteEmerald"),
-                                            swatches: ["#059669", "#07110e", "#34d399"],
+                                            swatches: ["#0d9488", "#090f0e", "#2dd4bf"],
                                         },
                                         {
                                             id: "gold",
                                             name: t("settings.paletteGold"),
-                                            swatches: ["#d97706", "#0b1120", "#fbbf24"],
+                                            swatches: ["#d4af37", "#090e1a", "#f5d77f"],
                                         },
                                         {
                                             id: "minimal",
                                             name: t("settings.paletteMinimal"),
-                                            swatches: ["#18181b", "#141417", "#a1a1aa"],
+                                            swatches: ["#18181b", "#09090b", "#fafafa"],
                                         },
                                     ].map((item) => {
                                         const isActive = palette === item.id;

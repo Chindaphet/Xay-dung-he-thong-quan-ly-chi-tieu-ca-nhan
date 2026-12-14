@@ -201,6 +201,15 @@ function Dashboard({
                                     data={
                                         dashboardData.expenseByCategory
                                     }
+                                    incomeData={
+                                        dashboardData.incomeByCategory
+                                    }
+                                    paymentData={
+                                        dashboardData.expenseByPaymentMethod
+                                    }
+                                    incomePaymentData={
+                                        dashboardData.incomeByPaymentMethod
+                                    }
                                 />
                             </div>
 

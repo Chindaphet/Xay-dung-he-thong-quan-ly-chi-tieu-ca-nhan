@@ -11,11 +11,14 @@ import useCurrency from "../hooks/useCurrency";
 import Header from "../components/layout/Header";
 import CustomDatePicker from "../components/common/CustomDatePicker";
 import { getSmartAnalysis } from "../services/api";
+import { formatCategoryLabel } from "../utils/entityLabels";
 import "../styles/smart-analysis.css";
 import {
     ResponsiveContainer,
     LineChart,
     Line,
+    BarChart,
+    Bar,
     XAxis,
     YAxis,
     CartesianGrid,
@@ -130,8 +133,13 @@ function SmartAnalysis({
 
         if (type === "highest_spending_category") {
             const template = t("smartAnalysis.insightMessages.highest_spending_category");
+            const categoryLabel = formatCategoryLabel(
+                insight.category_name,
+                insight.category_icon,
+                "-"
+            );
             const msg = template
-                .replace("{category}", insight.category_name || "-")
+                .replace("{category}", categoryLabel)
                 .replace("{amount}", formatCurrency(insight.total_amount))
                 .replace("{percentage}", `${Number(insight.percentage || 0).toFixed(1)}%`);
             return { title, message: msg };
@@ -368,97 +376,186 @@ function SmartAnalysis({
         {monthlyTrend.length > 0 ? (
             <div className="analysis-trend-chart">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                    data={monthlyTrend}
-                    margin={{
-                        top: 10,
-                        right: 30,
-                        left: 10,
-                        bottom: 20,
-                    }}
-                >
-                    <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="var(--chart-grid)"
-                        vertical={false}
-                    />
-
-                    <XAxis
-                        dataKey="month"
-                        tickFormatter={(value) => {
-                            const [year, month] = value.split("-");
-                            return `${month}/${year}`;
+                {monthlyTrend.length <= 1 ? (
+                    <BarChart
+                        data={monthlyTrend}
+                        margin={{
+                            top: 10,
+                            right: 30,
+                            left: 10,
+                            bottom: 20,
                         }}
-                        tick={{ fill: "var(--chart-text)", fontSize: 12 }}
-                        tickMargin={10}
-                        minTickGap={20}
-                    />
+                        barGap={12}
+                    >
+                        <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="var(--chart-grid)"
+                            vertical={false}
+                        />
 
-                    <YAxis
-                        tickFormatter={(value) =>
-                            new Intl.NumberFormat(numberFormat, {
-                                notation: "compact",
-                                maximumFractionDigits: 1,
-                            }).format(convertFromVnd(value)) + ` ${currency}`
-                        }
-                        tick={{ fill: "var(--chart-text)", fontSize: 12 }}
-                    />
+                        <XAxis
+                            dataKey="month"
+                            tickFormatter={(value) => {
+                                const [year, month] = value.split("-");
+                                return `${month}/${year}`;
+                            }}
+                            tick={{ fill: "var(--chart-text)", fontSize: 12 }}
+                            tickMargin={10}
+                        />
 
-                    <Tooltip
-                        labelFormatter={(value) => {
-                            const [year, month] = String(value).split("-");
-                            return `${month}/${year}`;
+                        <YAxis
+                            tickFormatter={(value) =>
+                                new Intl.NumberFormat(numberFormat, {
+                                    notation: "compact",
+                                    maximumFractionDigits: 1,
+                                }).format(convertFromVnd(value)) + ` ${currency}`
+                            }
+                            tick={{ fill: "var(--chart-text)", fontSize: 12 }}
+                        />
+
+                        <Tooltip
+                            cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
+                            labelFormatter={(value) => {
+                                const [year, month] = String(value).split("-");
+                                return `${month}/${year}`;
+                            }}
+                            formatter={(value, name) => [
+                                formatCurrency(value),
+                                name,
+                            ]}
+                            contentStyle={{
+                                backgroundColor: "var(--chart-tooltip-bg)",
+                                color: "var(--chart-text)",
+                                borderRadius: "10px",
+                                border: "1px solid var(--chart-tooltip-border)",
+                                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
+                            }}
+                            labelStyle={{
+                                color: "var(--chart-text)",
+                                fontWeight: 600,
+                                marginBottom: "6px",
+                            }}
+                        />
+
+                        <Legend
+                            verticalAlign="bottom"
+                            align="center"
+                            iconType="circle"
+                            wrapperStyle={{
+                                paddingTop: "20px",
+                                color: "var(--chart-text)",
+                            }}
+                        />
+
+                        <Bar
+                            dataKey="income"
+                            name={t("smartAnalysis.income")}
+                            fill="#16a36a"
+                            radius={[8, 8, 0, 0]}
+                            maxBarSize={56}
+                        />
+
+                        <Bar
+                            dataKey="expenses"
+                            name={t("smartAnalysis.expenses")}
+                            fill="#e05252"
+                            radius={[8, 8, 0, 0]}
+                            maxBarSize={56}
+                        />
+                    </BarChart>
+                ) : (
+                    <LineChart
+                        data={monthlyTrend}
+                        margin={{
+                            top: 10,
+                            right: 30,
+                            left: 10,
+                            bottom: 20,
                         }}
-                        formatter={(value, name) => [
-                            formatCurrency(value),
-                            name,
-                        ]}
-                        contentStyle={{
-                            backgroundColor: "var(--chart-tooltip-bg)",
-                            color: "var(--chart-text)",
-                            borderRadius: "10px",
-                            border: "1px solid var(--chart-tooltip-border)",
-                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
-                        }}
-                        labelStyle={{
-                            color: "var(--chart-text)",
-                            fontWeight: 600,
-                            marginBottom: "6px",
-                        }}
-                    />
+                    >
+                        <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="var(--chart-grid)"
+                            vertical={false}
+                        />
 
-                    <Legend
-                        verticalAlign="bottom"
-                        align="center"
-                        iconType="circle"
-                        wrapperStyle={{
-                            paddingTop: "20px",
-                            color: "var(--chart-text)",
-                        }}
-                    />
+                        <XAxis
+                            dataKey="month"
+                            tickFormatter={(value) => {
+                                const [year, month] = value.split("-");
+                                return `${month}/${year}`;
+                            }}
+                            tick={{ fill: "var(--chart-text)", fontSize: 12 }}
+                            tickMargin={10}
+                            minTickGap={20}
+                        />
 
-                <Line
-                    type="monotone"
-                    dataKey="income"
-                    name={t("smartAnalysis.income")}
-                    stroke="#16a36a"
-                    strokeWidth={2}
-                    dot={{ r: 4 }}
-                    activeDot={{ r: 7 }}
-                    connectNulls
-                />
+                        <YAxis
+                            tickFormatter={(value) =>
+                                new Intl.NumberFormat(numberFormat, {
+                                    notation: "compact",
+                                    maximumFractionDigits: 1,
+                                }).format(convertFromVnd(value)) + ` ${currency}`
+                            }
+                            tick={{ fill: "var(--chart-text)", fontSize: 12 }}
+                        />
 
-                <Line
-                    type="monotone"
-                    dataKey="expenses"
-                    name={t("smartAnalysis.expenses")}
-                    stroke="#e05252"
-                    strokeWidth={2}
-                    dot={{ r: 4 }}
-                    activeDot={{ r: 7 }}
-                    connectNulls
-                />
-                </LineChart>
+                        <Tooltip
+                            labelFormatter={(value) => {
+                                const [year, month] = String(value).split("-");
+                                return `${month}/${year}`;
+                            }}
+                            formatter={(value, name) => [
+                                formatCurrency(value),
+                                name,
+                            ]}
+                            contentStyle={{
+                                backgroundColor: "var(--chart-tooltip-bg)",
+                                color: "var(--chart-text)",
+                                borderRadius: "10px",
+                                border: "1px solid var(--chart-tooltip-border)",
+                                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
+                            }}
+                            labelStyle={{
+                                color: "var(--chart-text)",
+                                fontWeight: 600,
+                                marginBottom: "6px",
+                            }}
+                        />
+
+                        <Legend
+                            verticalAlign="bottom"
+                            align="center"
+                            iconType="circle"
+                            wrapperStyle={{
+                                paddingTop: "20px",
+                                color: "var(--chart-text)",
+                            }}
+                        />
+
+                        <Line
+                            type="monotone"
+                            dataKey="income"
+                            name={t("smartAnalysis.income")}
+                            stroke="#16a36a"
+                            strokeWidth={2}
+                            dot={{ r: 4 }}
+                            activeDot={{ r: 7 }}
+                            connectNulls
+                        />
+
+                        <Line
+                            type="monotone"
+                            dataKey="expenses"
+                            name={t("smartAnalysis.expenses")}
+                            stroke="#e05252"
+                            strokeWidth={2}
+                            dot={{ r: 4 }}
+                            activeDot={{ r: 7 }}
+                            connectNulls
+                        />
+                    </LineChart>
+                )}
             </ResponsiveContainer>
             </div>
         ) : (
@@ -487,8 +584,11 @@ function SmartAnalysis({
                                                     >
                                                         <div className="analysis-category-info">
                                                             <strong>
-                                                                {category.category_name ||
-                                                                    category.name}
+                                                                {formatCategoryLabel(
+                                                                    category.category_name ||
+                                                                        category.name,
+                                                                    category.category_icon
+                                                                )}
                                                             </strong>
 
                                                             <span>
