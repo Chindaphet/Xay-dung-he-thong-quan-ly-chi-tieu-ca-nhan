@@ -20,6 +20,7 @@ import "./App.css";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Budget = lazy(() => import("./pages/Budget"));
+const SavingsGoals = lazy(() => import("./pages/SavingsGoals"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 const Categories = lazy(() => import("./pages/Categories"));
 const PaymentMethods = lazy(() => import("./pages/PaymentMethods"));
@@ -555,6 +556,9 @@ function App() {
                 break;
             case "budget":
                 currentPage = <Budget {...pageProps} />;
+                break;
+            case "savings-goals":
+                currentPage = <SavingsGoals {...pageProps} />;
                 break;
             case "profile":
                 currentPage = <MyProfile {...pageProps} />;

@@ -8,6 +8,7 @@ import {
     Repeat,
     ChartNoAxesCombined,
     SlidersHorizontal,
+    Target,
     UserRound,
     Settings,
     CircleHelp,
@@ -30,6 +31,7 @@ const menuGroups = [
         title: "financialTools",
         items: [
             { id: "budget", label: "budget", icon: Wallet },
+            { id: "savings-goals", label: "savingsGoals", icon: Target },
             { id: "recurring", label: "recurring", icon: Repeat },
             { id: "smart-analysis", label: "smartAnalysis", icon: ChartNoAxesCombined },
             { id: "simulator", label: "simulator", icon: SlidersHorizontal },
