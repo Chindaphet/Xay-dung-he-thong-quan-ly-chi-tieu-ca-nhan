@@ -9,6 +9,7 @@ import {
     ChartNoAxesCombined,
     SlidersHorizontal,
     Target,
+    Trophy,
     UserRound,
     Settings,
     CircleHelp,
@@ -35,6 +36,7 @@ const menuGroups = [
             { id: "recurring", label: "recurring", icon: Repeat },
             { id: "smart-analysis", label: "smartAnalysis", icon: ChartNoAxesCombined },
             { id: "simulator", label: "simulator", icon: SlidersHorizontal },
+            { id: "achievements", label: "achievements", icon: Trophy },
         ],
     },
     {

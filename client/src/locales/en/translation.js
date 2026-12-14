@@ -59,6 +59,7 @@ const translation = {
     recurring: "Recurring",
     smartAnalysis: "Smart Analysis",
     simulator: "What-if Simulator",
+    achievements: "Achievements",
     preferences: "PREFERENCES",
     profile: "My Profile",
     settings: "Settings",
@@ -627,6 +628,49 @@ const translation = {
         loadFailed: "Unable to load savings goals.",
         saveFailed: "Unable to save savings goal.",
         deleteFailed: "Unable to delete savings goal.",
+    },
+
+    achievements: {
+        title: "Achievements & Streaks",
+        subtitle: "Track your financial discipline, daily logging streaks, and earned badges.",
+        loading: "Calculating your achievements...",
+        loadFailed: "Unable to load achievements.",
+        level: "Discipline Level",
+        toNextLevel: "to next level",
+        currentStreak: "Current Streak",
+        longestStreak: "Longest Streak",
+        days: "days",
+        badgesUnlocked: "Badges Unlocked",
+        keepGoing: "Keep logging to earn more XP!",
+        allBadges: "Financial Badges",
+        unlocked: "Unlocked",
+        locked: "Locked",
+        badges: {
+            first_step: {
+                title: "First Step",
+                desc: "Log your very first income or expense transaction.",
+            },
+            consistent_tracker: {
+                title: "Consistent Tracker",
+                desc: "Record at least 10 transactions to build clear spending visibility.",
+            },
+            streak_builder: {
+                title: "Streak Builder",
+                desc: "Log transactions for 3 consecutive days.",
+            },
+            budget_master: {
+                title: "Budget Planner",
+                desc: "Set up a monthly budget to control your spending.",
+            },
+            multi_currency: {
+                title: "Global Spender",
+                desc: "Track transactions across 2 or more currencies.",
+            },
+            goal_setter: {
+                title: "Future Planner",
+                desc: "Create your first personal savings goal.",
+            },
+        },
     },
 
     whatIfSimulator: {
