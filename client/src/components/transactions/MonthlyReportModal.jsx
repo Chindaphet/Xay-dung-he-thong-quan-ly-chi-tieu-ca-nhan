@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import useLanguage from "../../hooks/useLanguage";
 import useCurrency from "../../hooks/useCurrency";
@@ -90,7 +91,7 @@ function MonthlyReportModal({
             ? `${startDate || "..."} — ${endDate || "..."}`
             : t("transactions.quickAll");
 
-    return (
+    return createPortal(
         <div
             className="report-modal-overlay"
             onClick={onClose}
@@ -266,7 +267,8 @@ function MonthlyReportModal({
                     </section>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
 

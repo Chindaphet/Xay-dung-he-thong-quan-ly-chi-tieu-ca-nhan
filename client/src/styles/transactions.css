@@ -806,14 +806,22 @@
 }
 
 @media print {
-    body * {
-        visibility: hidden;
+    @page {
+        margin: 14mm;
     }
 
-    .report-modal-overlay,
-    .monthly-report-modal,
-    .monthly-report-modal * {
-        visibility: visible;
+    html,
+    body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    body > *:not(.report-modal-overlay) {
+        display: none !important;
     }
 
     .no-print {
@@ -821,17 +829,70 @@
     }
 
     .report-modal-overlay {
-        position: static;
-        padding: 0;
-        background: #ffffff;
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
     }
 
     .monthly-report-modal {
-        max-width: none;
-        max-height: none;
-        border: none;
-        box-shadow: none;
-        background: #ffffff;
-        color: #111827;
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    .report-sheet {
+        padding: 0 !important;
+        overflow: visible !important;
+        gap: 16px !important;
+    }
+
+    .report-sheet-header {
+        border-bottom-color: #d1d5db !important;
+    }
+
+    .report-sheet-header h2,
+    .report-section h4,
+    .report-table td,
+    .report-currency-pill strong {
+        color: #111827 !important;
+    }
+
+    .report-sheet-header p,
+    .report-generated-at,
+    .report-kpi-box span,
+    .report-table th {
+        color: #4b5563 !important;
+    }
+
+    .report-kpi-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        break-inside: avoid;
+    }
+
+    .report-kpi-box,
+    .report-currency-pill {
+        background: #f9fafb !important;
+        border-color: #d1d5db !important;
+        break-inside: avoid;
+    }
+
+    .report-table th,
+    .report-table td {
+        border-bottom-color: #e5e7eb !important;
+    }
+
+    .report-table tr {
+        break-inside: avoid;
     }
 }
