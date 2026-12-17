@@ -361,8 +361,10 @@ function Header({
             previous.map((notification) => ({
                 ...notification,
                 read: true,
-            }))
-        );
+            }));
+            saveReadIds(next);
+            return next;
+        });
     };
 
     const handleDismissNotification = (event, notificationId) => {
