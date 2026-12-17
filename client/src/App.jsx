@@ -190,7 +190,7 @@ function AuthLanguageSwitcher({ language, changeLanguage, t }) {
 
 function App() {
     const { language, changeLanguage, t } = useLanguage();
-    const { setTheme } = useTheme();
+    const { setTheme, setPalette } = useTheme();
     const { setCurrency, setNumberFormat, setEnabledCurrencies } = useCurrency();
     const [user, setUser] = useState(null);
     const [activePage, setActivePage] = useState("dashboard");
@@ -309,6 +309,9 @@ function App() {
                 if (saved?.theme === "dark" || saved?.theme === "light") {
                     setTheme(saved.theme);
                 }
+                if (saved?.palette) {
+                    setPalette(saved.palette);
+                }
                 if (saved?.currency) {
                     setCurrency(saved.currency);
                 }
@@ -324,7 +327,7 @@ function App() {
         return () => {
             cancelled = true;
         };
-    }, [user, setTheme, setCurrency, setNumberFormat, setEnabledCurrencies]);
+    }, [user, setTheme, setPalette, setCurrency, setNumberFormat, setEnabledCurrencies]);
 
     // Handle Google OAuth login
     const handleGoogleLogin = async () => {

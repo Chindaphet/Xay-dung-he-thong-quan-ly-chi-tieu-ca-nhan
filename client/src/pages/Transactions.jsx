@@ -30,6 +30,12 @@ import {
     deleteTransaction,
 } from "../services/api";
 
+const getLocalToday = () => {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
 function Transactions({
     user,
     isSidebarOpen,
@@ -109,7 +115,7 @@ function Transactions({
         paymentMethodId: "",
         amount: "",
         originalCurrency: activeDisplayCurrency || "VND",
-        transactionDate: new Date().toISOString().split("T")[0],
+        transactionDate: getLocalToday(),
         description: "",
     });
 
@@ -174,6 +180,16 @@ function Transactions({
     const handleOpenForm = () => {
         setFormError("");
         setEditingTransactionId(null);
+        setFormData({
+            type: "expense",
+            categoryId: "",
+            paymentMethodId: "",
+            amount: "",
+            originalCurrency:
+                activeDisplayCurrency || enabledCurrencies[0] || "VND",
+            transactionDate: getLocalToday(),
+            description: "",
+        });
         setShowForm(true);
         setTimeout(() => {
             transactionFormRef.current?.scrollIntoView({
@@ -251,7 +267,7 @@ const handleCancelDelete = () => {
             paymentMethodId: "",
             amount: "",
             originalCurrency: activeDisplayCurrency || "VND",
-            transactionDate: new Date().toISOString().split("T")[0],
+            transactionDate: getLocalToday(),
             description: "",
         });
     };
@@ -300,7 +316,7 @@ const handleCancelDelete = () => {
             paymentMethodId: "",
             amount: "",
             originalCurrency: activeDisplayCurrency || "VND",
-            transactionDate: new Date().toISOString().split("T")[0],
+            transactionDate: getLocalToday(),
             description: "",
         });
 

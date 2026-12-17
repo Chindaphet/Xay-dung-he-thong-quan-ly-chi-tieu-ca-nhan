@@ -47,7 +47,7 @@ const ensureUserProfile = async (authUser) => {
         "User"
     ).slice(0, 100);
 
-    const preferredLanguage = ["vi", "en", "th", "lo"].includes(
+    const preferredLanguage = ["vi", "en", "th"].includes(
         meta.preferred_language
     )
         ? meta.preferred_language

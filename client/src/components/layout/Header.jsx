@@ -16,6 +16,27 @@ import { useEffect, useRef, useState } from "react";
 import useLanguage from "../../hooks/useLanguage";
 import { useTheme } from "../../contexts/ThemeContext";
 
+const READ_NOTIFICATIONS_KEY = "devo-read-notifications";
+
+const getInitialReadIds = () => {
+    try {
+        const raw = localStorage.getItem(READ_NOTIFICATIONS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch {
+        return new Set();
+    }
+};
+
+const saveReadIds = (list) => {
+    try {
+        const ids = list.filter((item) => item.read).map((item) => item.id);
+        localStorage.setItem(READ_NOTIFICATIONS_KEY, JSON.stringify(ids));
+    } catch {
+        // Ignore storage errors
+    }
+};
+
 function Header({
     title = "Dashboard",
     subtitle = "Here's your financial overview.",
@@ -28,29 +49,32 @@ function Header({
     const { t, language, changeLanguage } = useLanguage();
     const { theme, setTheme } = useTheme();
     const [activeDropdown, setActiveDropdown] = useState(null);
-    const [notifications, setNotifications] = useState([
-        {
-            id: 1,
-            titleKey: "header.demoNotificationBudgetTitle",
-            messageKey: "header.demoNotificationBudgetMessage",
-            timeKey: "header.demoTimeFiveMinutes",
-            read: false,
-        },
-        {
-            id: 2,
-            titleKey: "header.demoNotificationTransactionTitle",
-            messageKey: "header.demoNotificationTransactionMessage",
-            timeKey: "header.demoTimeOneHour",
-            read: false,
-        },
-        {
-            id: 3,
-            titleKey: "header.demoNotificationSummaryTitle",
-            messageKey: "header.demoNotificationSummaryMessage",
-            timeKey: "header.demoTimeYesterday",
-            read: true,
-        },
-    ]);
+    const [notifications, setNotifications] = useState(() => {
+        const readIds = getInitialReadIds();
+        return [
+            {
+                id: 1,
+                titleKey: "header.demoNotificationBudgetTitle",
+                messageKey: "header.demoNotificationBudgetMessage",
+                timeKey: "header.demoTimeFiveMinutes",
+                read: readIds.has(1),
+            },
+            {
+                id: 2,
+                titleKey: "header.demoNotificationTransactionTitle",
+                messageKey: "header.demoNotificationTransactionMessage",
+                timeKey: "header.demoTimeOneHour",
+                read: readIds.has(2),
+            },
+            {
+                id: 3,
+                titleKey: "header.demoNotificationSummaryTitle",
+                messageKey: "header.demoNotificationSummaryMessage",
+                timeKey: "header.demoTimeYesterday",
+                read: true,
+            },
+        ];
+    });
 
     const headerActionsRef = useRef(null);
     const profileTriggerRef = useRef(null);
@@ -162,22 +186,26 @@ function Header({
     };
 
     const handleMarkAsRead = (notificationId) => {
-        setNotifications((previous) =>
-            previous.map((notification) =>
+        setNotifications((previous) => {
+            const next = previous.map((notification) =>
                 notification.id === notificationId
                     ? { ...notification, read: true }
                     : notification
-            )
-        );
+            );
+            saveReadIds(next);
+            return next;
+        });
     };
 
     const handleMarkAllAsRead = () => {
-        setNotifications((previous) =>
-            previous.map((notification) => ({
+        setNotifications((previous) => {
+            const next = previous.map((notification) => ({
                 ...notification,
                 read: true,
-            }))
-        );
+            }));
+            saveReadIds(next);
+            return next;
+        });
     };
 
     const handleProfileMenuKeyDown = (event) => {

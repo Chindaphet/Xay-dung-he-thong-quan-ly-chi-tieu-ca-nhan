@@ -655,6 +655,9 @@ CREATE POLICY "avatars_delete_own" ON storage.objects
 ALTER TABLE public.user_settings
     ADD COLUMN IF NOT EXISTS enabled_currencies text[] NOT NULL DEFAULT ARRAY['VND'];
 
+ALTER TABLE public.user_settings
+    ADD COLUMN IF NOT EXISTS palette character varying(20) NOT NULL DEFAULT 'violet';
+
 DO $$
 BEGIN
     IF NOT EXISTS (

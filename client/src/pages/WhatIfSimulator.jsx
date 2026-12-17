@@ -50,7 +50,13 @@ function WhatIfSimulator({
     onLogout,
 }) {
     const { t } = useLanguage();
-    const { formatCurrency } = useCurrency();
+    const { currency, convertToVnd, convertFromVnd, formatCurrency } = useCurrency();
+    const toDisplayInput = (vndValue) => {
+        const converted = convertFromVnd(Number(vndValue) || 0);
+        return currency === "VND"
+            ? String(Math.round(converted))
+            : String(Math.round(converted * 100) / 100);
+    };
 
     // Selected simulation month
     const [selectedMonth, setSelectedMonth] = useState(
@@ -229,7 +235,7 @@ function WhatIfSimulator({
                 })
                 .map(([categoryId, amount]) => ({
                     categoryId,
-                    amount: toNumber(amount),
+                    amount: convertToVnd(toNumber(amount), currency),
                 }));
 
             const simulationData = {
@@ -237,14 +243,16 @@ function WhatIfSimulator({
                 expenseReductions: reductions,
                 budgetAdjustment: {
                     ...(adjustedTotalBudget !== "" && {
-                        totalAmount: toNumber(adjustedTotalBudget),
+                        totalAmount: convertToVnd(toNumber(adjustedTotalBudget), currency),
                     }),
                     ...(categoryAdjustments.length > 0 && {
                         categoryBudgets: categoryAdjustments,
                     }),
                 },
-                monthlySavingsTarget:
+                monthlySavingsTarget: convertToVnd(
                     toNumber(monthlySavingsTarget),
+                    currency
+                ),
             };
 
             const response = await runSimulator(simulationData);
@@ -442,15 +450,15 @@ function WhatIfSimulator({
 
                 <div className="simulator-budget-input">
                     <label htmlFor="adjusted-total-budget">
-                        {t("whatIfSimulator.newTotalBudget")}
+                        {t("whatIfSimulator.newTotalBudget")} ({currency})
                     </label>
 
                     <input
                         id="adjusted-total-budget"
                         type="number"
                         min="0"
-                        step="0.01"
-                        placeholder={String(budget.totalAmount)}
+                        step="any"
+                        placeholder={toDisplayInput(budget.totalAmount)}
                         value={adjustedTotalBudget}
                         onChange={(event) =>
                             handleTotalBudgetChange(event.target.value)
@@ -485,15 +493,15 @@ function WhatIfSimulator({
                             <label
                                 htmlFor={`budget-${item.categoryId}`}
                             >
-                                {t("whatIfSimulator.newCategoryBudget")}
+                                {t("whatIfSimulator.newCategoryBudget")} ({currency})
                             </label>
 
                             <input
                                 id={`budget-${item.categoryId}`}
                                 type="number"
                                 min="0"
-                                step="0.01"
-                                placeholder={String(item.budgetAmount)}
+                                step="any"
+                                placeholder={toDisplayInput(item.budgetAmount)}
                                 value={
                                     adjustedCategoryBudgets[item.categoryId] ?? ""
                                 }

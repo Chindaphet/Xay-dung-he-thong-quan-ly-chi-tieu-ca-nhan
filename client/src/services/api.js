@@ -930,7 +930,7 @@ export const getRecurring = async () => {
     const { data, error } = await supabase
         .from("recurring_transactions")
         .select(
-            "*, categories(name, color, icon), payment_methods(name, type)"
+            "*, categories(name, color, icon), payment_methods(name, type, icon)"
         )
         .eq("user_id", userId)
         .order("next_due_date", { ascending: true });
@@ -944,7 +944,7 @@ export const getRecurringById = async (recurringId) => {
     const { data, error } = await supabase
         .from("recurring_transactions")
         .select(
-            "*, categories(name, color, icon), payment_methods(name, type)"
+            "*, categories(name, color, icon), payment_methods(name, type, icon)"
         )
         .eq("user_id", userId)
         .eq("recurring_id", recurringId)
@@ -1527,6 +1527,8 @@ export const updateSettings = async (settingsData) => {
         updated_at: new Date().toISOString(),
     };
     if (settingsData.theme !== undefined) updates.theme = settingsData.theme;
+    if (settingsData.palette !== undefined)
+        updates.palette = settingsData.palette;
     if (settingsData.currency !== undefined)
         updates.currency = settingsData.currency;
     const numFmt = settingsData.number_format ?? settingsData.numberFormat;
@@ -1543,14 +1545,26 @@ export const updateSettings = async (settingsData) => {
         .select("*")
         .single();
 
-    if (error && isMissingColumnError(error) && updates.enabled_currencies) {
+    if (
+        error &&
+        isMissingColumnError(error) &&
+        (updates.enabled_currencies || updates.palette)
+    ) {
         const fallbackUpdates = { ...updates };
-        delete fallbackUpdates.enabled_currencies;
+        delete fallbackUpdates.palette;
         ({ data, error } = await supabase
             .from("user_settings")
             .upsert(fallbackUpdates, { onConflict: "user_id" })
             .select("*")
             .single());
+        if (error && isMissingColumnError(error) && fallbackUpdates.enabled_currencies) {
+            delete fallbackUpdates.enabled_currencies;
+            ({ data, error } = await supabase
+                .from("user_settings")
+                .upsert(fallbackUpdates, { onConflict: "user_id" })
+                .select("*")
+                .single());
+        }
     }
 
     if (error) throwSupabaseError(error, "Failed to update settings.");
@@ -1558,8 +1572,31 @@ export const updateSettings = async (settingsData) => {
 };
 
 export const changePassword = async (passwordData) => {
+    const currentPassword =
+        passwordData.currentPassword ?? passwordData.current_password ?? "";
     const newPassword =
         passwordData.newPassword ?? passwordData.new_password ?? "";
+
+    // Verify current password for email/password accounts before allowing update
+    if (currentPassword) {
+        const {
+            data: { user },
+            error: userErr,
+        } = await supabase.auth.getUser();
+        if (userErr || !user?.email) {
+            throwSupabaseError(userErr, "Not authenticated.");
+        }
+        const { error: verifyErr } = await supabase.auth.signInWithPassword({
+            email: user.email,
+            password: currentPassword,
+        });
+        if (verifyErr) {
+            const err = new Error("Current password is incorrect.");
+            err.status = 401;
+            throw err;
+        }
+    }
+
     const { error } = await supabase.auth.updateUser({
         password: newPassword,
     });
