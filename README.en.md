@@ -15,14 +15,14 @@ In modern life, personal finance management plays a vital role for everyone. How
 
 Motivated by this need, the **"Personal Expense Management System"** project delivers a modern, intuitive, and secure web application that helps users manage their personal finances with ease.
 
-Devo enables users to record income and expenses, manage categories and payment methods, set monthly budgets, automate recurring transactions, track **Savings Goals**, earn **Achievements & Streaks**, inspect smart financial analytics, simulate spending scenarios (What-If Simulator), export CSV/PDF reports, convert multiple currencies with real-time exchange rates, customize 5 color theme palettes, and manage personal profiles with custom avatars.
+Devo enables users to record income and expenses, manage categories and payment methods, set monthly budgets, automate recurring transactions, track **Savings Goals**, earn **Achievements & Streaks**, inspect smart financial analytics, simulate spending scenarios (What-If Simulator), export CSV/PDF reports, **convert 22 currencies with real-time exchange rates**, follow **6 interactive Spotlight Guided Tours**, receive **live Supabase header notifications**, customize 5 color theme palettes, and manage personal profiles with custom avatars.
 
 ## 2. Project Objectives
 
 - Build a personal income and expense management system on a modern web stack.
 - Help users track, categorize, and control transactions, budgets, recurring entries, and savings goals.
 - Visualize financial data through interactive charts, smart analysis, and a What-If scenario simulator.
-- Provide full multi-language support (Vietnamese, English, Thai) and real-time multi-currency conversion (VND, USD, THB).
+- Provide full multi-language support (Vietnamese, English, Thai) and real-time multi-currency conversion across **22 world & ASEAN currencies**.
 - Ensure strong data security (Supabase Row Level Security, JWT authentication, and Express Rate Limiting).
 
 ## 3. Core Features
@@ -34,7 +34,7 @@ Devo enables users to record income and expenses, manage categories and payment 
 
 ### 3.2. Transaction Management & Reports
 - Add, edit, delete, and search/filter income and expense transactions by date range, category, type, and payment method, complete with **quick date filter presets** (Today, 7 Days, This Month, Last Month).
-- Record transactions in their **original currency** (`VND`, `USD`, `THB`) with a dedicated per-currency breakdown summary.
+- Record transactions in their **original currency** (supporting **22 currencies** such as `VND`, `USD`, `THB`, `LAK`, `EUR`, `JPY`, `KRW`, `CNY`, `GBP`, `SGD`, ...), displaying both original and converted values alongside a per-currency breakdown summary.
 - **Export CSV (UTF-8 BOM)** compatible with Excel for Vietnamese/Thai text and a **Monthly PDF Report Modal** ready for printing.
 
 ### 3.3. Categories & Payment Methods
@@ -57,10 +57,12 @@ Devo enables users to record income and expenses, manage categories and payment 
 - **Savings Goals:** Create, edit, contribute toward goals, and visually track progress percentages, target dates, and currencies (protected by RLS on `savings_goals`).
 - **Achievements & Streaks:** XP points, levels, unlockable badges, and daily tracking streaks to encourage consistent financial habits.
 
-### 3.8. Multi-Language, 5 Theme Palettes & Real-Time Multi-Currency
+### 3.8. Multi-Language, 5 Themes, 22 Currencies, Guided Tours & Live Notifications
 - 100% parity across 3 languages: **Vietnamese (`vi`)**, **English (`en`)**, and **Thai (`th`)**.
-- **Light/Dark Mode** paired with **5 color theme palettes** (Royal Violet, Ocean Blue, Emerald Green, Navy & Gold, Swiss Minimal), fully responsive across Desktop, Tablet, and Mobile.
-- Toggle active currencies (**VND**, **USD**, **THB**), view per-currency totals, and convert using **real-time exchange rates** from ExchangeRate-API (`open.er-api.com`, jsDelivr fallback) with a 1-hour cache and manual refresh in Settings.
+- **Light/Dark Mode** paired with **5 color theme palettes** (Royal Violet, Ocean Blue, Emerald Green, Navy & Gold, Swiss Minimal), fluidly responsive across small Mobile screens, Tablets/iPads, Desktops, and UltraWide monitors.
+- **Expanded 22-Currency Support:** Quick-toggle primary currencies (**VND**, **USD**, **THB**) plus 19 additional world/ASEAN currencies via a searchable dropdown picker, showing original + converted amounts powered by **real-time exchange rates** from ExchangeRate-API (`open.er-api.com`, jsDelivr fallback) with a 1-hour cache and manual refresh in Settings.
+- **Interactive Spotlight Guided Tours:** 6 game-style step-by-step walkthroughs in the Help Center (`HelpCenter`) with blurred backdrop spotlights and auto-opening live forms for Transactions, Budget, Recurring, Smart Analysis, Savings Goals, and Categories.
+- **Live Header Notifications:** Real-time Supabase-backed notification bell (monthly budget ≥ 80%/100% alerts, savings goal milestones, admin support replies, active recurring summary) with click-to-navigate, single-item dismiss, and Clear All controls.
 
 ## 4. Technology Stack
 
@@ -71,7 +73,7 @@ Devo enables users to record income and expenses, manage categories and payment 
 | `@supabase/supabase-js` | Authentication (Email + Google OAuth), PostgreSQL queries (RLS), and Avatar Storage |
 | Chart.js (`react-chartjs-2`) & Recharts | Financial data visualization |
 | Lucide React | Consistent icon library |
-| ExchangeRate-API (`open.er-api.com`) | Real-time VND / USD / THB exchange rates |
+| ExchangeRate-API (`open.er-api.com`) | Real-time exchange rates for 22 world & ASEAN currencies |
 
 ### 4.2. Backend REST & Worker (`server/` – standalone optional)
 | Technology | Purpose |
@@ -95,8 +97,9 @@ Xay-dung-he-thong-quan-ly-chi-tieu-ca-nhan/
 ├── client/                      # React + Vite web app (View & Client Logic)
 │   ├── public/
 │   ├── src/
-│   │   ├── components/          # common/, dashboard/, layout/, transactions/ (MonthlyReportModal)
+│   │   ├── components/          # common/ (GuidedTour, CurrencyBreakdown), dashboard/, layout/, transactions/ (MonthlyReportModal)
 │   │   ├── contexts/            # LanguageContext, ThemeContext, CurrencyContext
+│   │   ├── data/                # tourConfigs.js (6 interactive guided tour definitions)
 │   │   ├── hooks/               # useLanguage, useCurrency
 │   │   ├── locales/             # en/, vi/, th/, languages.js
 │   │   ├── pages/               # Dashboard, Transactions, Categories, PaymentMethods, Budget,
@@ -127,7 +130,7 @@ The team follows **GitHub Flow**: each member works on a dedicated **branch**, w
 |---|---|---|
 | **Lattanaphimphone Chindaphet** | `Chindaphet` (`main`) | Core MVC architecture, Express Backend & Gamification Worker (`server/src/`), Smart Analysis, core Frontend (`client/src/`) |
 | **Phitsamay** | `Cosmx-0` (`Phitsamay`, PR #2–#7) | Supabase Auth/API/Storage (`client/src/services/`, `supabase_schema.sql`), Profile & Avatar upload, Real-time Multi-Currency (`CurrencyContext`, `exchangeRates.js`), 5 Theme Palettes (`ThemeContext`), 3-language i18n (`vi`/`en`/`th`), Help Center, UI/UX polish & security hardening |
-| **Saengnga** | `Saengnga` (`SaNga`, PR #10) | `savings_goals` schema & RLS (`supabase_schema.sql`), CRUD APIs (`client/src/services/api.js`), **Savings Goals** page (`SavingsGoals.jsx`, `savings-goals.css`), and Payment Method delete with confirmation (`PaymentMethods.jsx`) |
+| **Saengnga** | `luangchomsanga` (`SaNga`, PR #10, #15) | `savings_goals` schema & RLS (`supabase_schema.sql`), CRUD APIs (`client/src/services/api.js`), **Savings Goals** page (`SavingsGoals.jsx`, `savings-goals.css`), Payment Method delete with confirmation (`PaymentMethods.jsx`); **22-currency searchable picker** & original+converted display (`exchangeRates.js`, `CurrencyContext.jsx`, `Settings.jsx`), **6 interactive Spotlight Guided Tours** (`GuidedTour.jsx`, `tourConfigs.js`, `HelpCenter.jsx`), **live Supabase header notifications** (`Header.jsx`), cascade-delete fixes, and fluid multi-device responsive UI (`index.css`, `transactions.css`) |
 | **Aisavanh** | `Aisavanh` (`Aisavanh`, PR #11) | **Achievements & Streaks** page (`Achievements.jsx`, `achievements.css`), expanded Unit Tests (`server/tests/extra-validators.test.js`), and **GitHub Actions CI** workflow (`.github/workflows/ci.yml`) |
 | **Syvone** | `syvone` (`Syvone`, PR #9) | Multi-currency **UTF-8 CSV Export** (`client/src/utils/exportCsv.js`), **Monthly PDF Report Modal** (`components/transactions/MonthlyReportModal.jsx`), and quick date filters (`Transactions.jsx`) |
 

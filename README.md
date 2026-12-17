@@ -15,14 +15,14 @@ Trong cuộc sống hiện đại, việc quản lý tài chính cá nhân đón
 
 Xuất phát từ nhu cầu đó, đề tài **“Xây dựng hệ thống quản lý chi tiêu cá nhân”** được thực hiện nhằm xây dựng một ứng dụng web hỗ trợ người dùng quản lý các hoạt động tài chính cá nhân một cách thuận tiện, trực quan và an toàn.
 
-Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và chi tiêu, quản lý danh mục, phương thức thanh toán, thiết lập ngân sách, giao dịch định kỳ, **mục tiêu tiết kiệm (Savings Goals)**, **thành tích & chuỗi ngày (Achievements & Streaks)**, phân tích tài chính thông minh, mô phỏng kịch bản chi tiêu (What-If Simulator), xuất báo cáo CSV/PDF, quy đổi đa tiền tệ theo tỷ giá thời gian thực, tùy biến 5 bộ màu giao diện và quản lý hồ sơ cá nhân kèm ảnh đại diện.
+Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và chi tiêu, quản lý danh mục, phương thức thanh toán, thiết lập ngân sách, giao dịch định kỳ, **mục tiêu tiết kiệm (Savings Goals)**, **thành tích & chuỗi ngày (Achievements & Streaks)**, phân tích tài chính thông minh, mô phỏng kịch bản chi tiêu (What-If Simulator), xuất báo cáo CSV/PDF, **quy đổi 22 loại tiền tệ theo tỷ giá thời gian thực**, **6 hướng dẫn tương tác trực quan (Spotlight Guided Tours)**, **thông báo thời gian thực trên thanh tiêu đề**, tùy biến 5 bộ màu giao diện và quản lý hồ sơ cá nhân kèm ảnh đại diện.
 
 ## 2. Mục tiêu của đề tài
 
 - Xây dựng hệ thống quản lý thu nhập và chi tiêu cá nhân trên nền tảng web hiện đại.
 - Hỗ trợ người dùng theo dõi, phân loại và kiểm soát các khoản thu chi, ngân sách và giao dịch định kỳ.
 - Trực quan hóa dữ liệu tài chính qua biểu đồ, phân tích thông minh và công cụ mô phỏng kịch bản.
-- Hỗ trợ đa ngôn ngữ (Tiếng Việt, Tiếng Anh, Tiếng Thái) và quy đổi đa tiền tệ (VND, USD, THB) theo tỷ giá thời gian thực.
+- Hỗ trợ đa ngôn ngữ (Tiếng Việt, Tiếng Anh, Tiếng Thái) và quy đổi **22 loại tiền tệ quốc tế & ASEAN** theo tỷ giá thời gian thực.
 - Đảm bảo bảo mật dữ liệu người dùng (Row Level Security trên Supabase, JWT + Rate Limiting trên backend Express).
 
 ## 3. Các chức năng chính
@@ -34,7 +34,7 @@ Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và
 
 ### 3.2. Quản lý giao dịch (Transactions) & Xuất báo cáo
 - Thêm, chỉnh sửa, xóa và tìm kiếm/lọc giao dịch thu nhập – chi tiêu theo thời gian, danh mục, loại giao dịch và phương thức thanh toán, kèm **bộ lọc nhanh theo khoảng thời gian** (hôm nay, 7 ngày, tháng này, tháng trước).
-- Ghi nhận giao dịch theo **tiền tệ gốc** (`VND`, `USD`, `THB`) và hiển thị bảng tổng hợp tách biệt theo từng loại tiền.
+- Ghi nhận giao dịch theo **tiền tệ gốc** (hỗ trợ **22 loại tiền tệ** như `VND`, `USD`, `THB`, `LAK`, `EUR`, `JPY`, `KRW`, `CNY`, `GBP`, `SGD`, ...), hiển thị song song số tiền gốc kèm giá trị quy đổi và bảng tổng hợp tách biệt theo từng loại tiền.
 - **Xuất dữ liệu CSV (UTF-8 BOM)** tương thích tốt với Excel cho tiếng Việt/Thái và **Báo cáo PDF theo tháng** (Monthly Report Modal) hỗ trợ in trực tiếp.
 
 ### 3.3. Quản lý danh mục & phương thức thanh toán
@@ -57,10 +57,12 @@ Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và
 - **Mục tiêu tiết kiệm (`Savings Goals`):** Tạo, chỉnh sửa, nạp thêm tiền tiết kiệm, theo dõi tiến độ trực quan theo phần trăm, hạn hoàn thành và tiền tệ riêng biệt (bảo vệ bằng RLS trên bảng `savings_goals`).
 - **Thành tích & Chuỗi ngày (`Achievements & Streaks`):** Hệ thống điểm kinh nghiệm (XP), cấp độ, huy hiệu và chuỗi ngày ghi chép liên tục giúp duy trì thói quen quản lý tài chính.
 
-### 3.8. Đa ngôn ngữ, 5 Bộ màu giao diện & Đa tiền tệ thời gian thực
+### 3.8. Đa ngôn ngữ, 5 Bộ màu giao diện, 22 Tiền tệ, Hướng dẫn tương tác & Thông báo
 - Hỗ trợ 3 ngôn ngữ đầy đủ 100%: **Tiếng Việt (`vi`)**, **Tiếng Anh (`en`)**, **Tiếng Thái (`th`)**.
-- Chuyển đổi chế độ **Sáng/Tối (Light/Dark Mode)** kết hợp **5 bộ màu giao diện** (Royal Violet, Ocean Blue, Emerald Green, Navy & Gold, Swiss Minimal), tương thích đa thiết bị (Desktop, Tablet, Mobile).
-- Cho phép bật/tắt các loại tiền tệ sử dụng (**VND**, **USD**, **THB**), thống kê tách biệt theo từng loại tiền và quy đổi theo **tỷ giá hối đoái thời gian thực** từ ExchangeRate-API (`open.er-api.com`, dự phòng jsDelivr Currency API) kèm bộ nhớ đệm 1 giờ và nút làm mới thủ công trong Cài đặt.
+- Chuyển đổi chế độ **Sáng/Tối (Light/Dark Mode)** kết hợp **5 bộ màu giao diện** (Royal Violet, Ocean Blue, Emerald Green, Navy & Gold, Swiss Minimal), tương thích mượt mà trên mọi kích thước màn hình (Mobile nhỏ, Tablet/iPad, Desktop, UltraWide).
+- **Đa tiền tệ mở rộng (22 loại tiền tệ):** Cho phép chọn nhanh 3 tiền tệ chính (**VND**, **USD**, **THB**) và mở rộng thêm 19 loại tiền tệ quốc tế/ASEAN qua bộ chọn có thanh tìm kiếm, hiển thị đồng thời số tiền gốc và số tiền quy đổi theo **tỷ giá hối đoái thời gian thực** từ ExchangeRate-API (`open.er-api.com`, dự phòng jsDelivr Currency API) kèm bộ nhớ đệm 1 giờ và nút làm mới thủ công.
+- **Hướng dẫn tương tác (Spotlight Guided Tours):** 6 bài hướng dẫn từng bước kiểu game trong Trung tâm Trợ giúp (`HelpCenter`) với hiệu ứng làm mờ nền, khung sáng Spotlight và tự động mở biểu mẫu thật cho Giao dịch, Ngân sách, Giao dịch định kỳ, Phân tích thông minh, Mục tiêu tiết kiệm và Danh mục.
+- **Thông báo thời gian thực (Live Notifications):** Chuông thông báo trên Header lấy dữ liệu thực từ Supabase (cảnh báo ngân sách ≥ 80%/100%, tiến độ mục tiêu tiết kiệm, phản hồi hỗ trợ từ Admin, giao dịch định kỳ), hỗ trợ nhấn điều hướng nhanh, ẩn từng mục và xóa tất cả.
 
 ## 4. Công nghệ sử dụng
 
@@ -71,7 +73,7 @@ Hệ thống Devo cho phép người dùng ghi chép các khoản thu nhập và
 | `@supabase/supabase-js` | Xác thực (Auth + Google OAuth), truy vấn Postgres (RLS) và lưu trữ ảnh đại diện (Storage) |
 | Chart.js (`react-chartjs-2`) & Recharts | Trực quan hóa dữ liệu tài chính |
 | Lucide React | Bộ biểu tượng nhất quán |
-| ExchangeRate-API (`open.er-api.com`) | Cung cấp tỷ giá quy đổi VND / USD / THB thời gian thực |
+| ExchangeRate-API (`open.er-api.com`) | Cung cấp tỷ giá quy đổi 22 loại tiền tệ thời gian thực |
 
 ### 4.2. Backend REST & Worker (`server/` – tùy chọn độc lập)
 | Công nghệ | Mục đích sử dụng |
@@ -95,8 +97,9 @@ Xay-dung-he-thong-quan-ly-chi-tieu-ca-nhan/
 ├── client/                      # Ứng dụng web React + Vite (View & Client Logic)
 │   ├── public/
 │   ├── src/
-│   │   ├── components/          # common/, dashboard/, layout/, transactions/ (MonthlyReportModal)
+│   │   ├── components/          # common/ (GuidedTour, CurrencyBreakdown), dashboard/, layout/, transactions/ (MonthlyReportModal)
 │   │   ├── contexts/            # LanguageContext, ThemeContext, CurrencyContext
+│   │   ├── data/                # tourConfigs.js (6 kịch bản hướng dẫn tương tác)
 │   │   ├── hooks/               # useLanguage, useCurrency
 │   │   ├── locales/             # en/, vi/, th/, languages.js
 │   │   ├── pages/               # Dashboard, Transactions, Categories, PaymentMethods, Budget,
@@ -127,7 +130,7 @@ Nhóm triển khai theo quy trình **GitHub Flow**: mỗi thành viên phát tri
 |---|---|---|
 | **Lattanaphimphone Chindaphet** | `Chindaphet` (`main`) | Kiến trúc tổng thể MVC, Backend REST & Gamification Worker (`server/src/`), Smart Analysis, nền tảng Frontend (`client/src/`) |
 | **Phitsamay** | `Cosmx-0` (`Phitsamay`, PR #2–#7) | Tích hợp Supabase Auth/API/Storage (`client/src/services/`, `supabase_schema.sql`), Hồ sơ & Ảnh đại diện, Đa tiền tệ thời gian thực (`CurrencyContext`, `exchangeRates.js`), 5 bộ màu giao diện (`ThemeContext`), Đa ngôn ngữ `vi`/`en`/`th`, Help Center, hoàn thiện UI/UX & bảo mật |
-| **Saengnga** | `Saengnga` (`SaNga`, PR #10) | Thiết kế bảng & RLS `savings_goals` (`supabase_schema.sql`), CRUD API (`client/src/services/api.js`), trang **Mục tiêu tiết kiệm** (`SavingsGoals.jsx`, `savings-goals.css`) và chức năng xóa có xác nhận cho Phương thức thanh toán (`PaymentMethods.jsx`) |
+| **Saengnga** | `luangchomsanga` (`SaNga`, PR #10, #15) | Thiết kế bảng & RLS `savings_goals` (`supabase_schema.sql`), CRUD API (`client/src/services/api.js`), trang **Mục tiêu tiết kiệm** (`SavingsGoals.jsx`, `savings-goals.css`), xóa có xác nhận cho Phương thức thanh toán (`PaymentMethods.jsx`); **mở rộng 22 loại tiền tệ** kèm bộ chọn tìm kiếm & hiển thị tiền gốc/quy đổi (`exchangeRates.js`, `CurrencyContext.jsx`, `Settings.jsx`), **6 hướng dẫn tương tác Spotlight** (`GuidedTour.jsx`, `tourConfigs.js`, `HelpCenter.jsx`), **thông báo thời gian thực** từ Supabase (`Header.jsx`), sửa xóa liên kết danh mục/PTTT và tối ưu responsive đa thiết bị (`index.css`, `transactions.css`) |
 | **Aisavanh** | `Aisavanh` (`Aisavanh`, PR #11) | Trang **Thành tích & Chuỗi ngày** (`Achievements.jsx`, `achievements.css`), mở rộng Unit Tests (`server/tests/extra-validators.test.js`) và cấu hình **GitHub Actions CI** (`.github/workflows/ci.yml`) |
 | **Syvone** | `syvone` (`Syvone`, PR #9) | Xuất dữ liệu **CSV UTF-8** đa tiền tệ (`client/src/utils/exportCsv.js`), **Báo cáo PDF theo tháng** (`components/transactions/MonthlyReportModal.jsx`) và bộ lọc nhanh theo ngày (`Transactions.jsx`) |
 
