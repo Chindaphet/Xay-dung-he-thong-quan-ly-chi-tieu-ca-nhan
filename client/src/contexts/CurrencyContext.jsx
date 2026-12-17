@@ -4,6 +4,7 @@ import {
     FALLBACK_RATES,
     SUPPORTED_CURRENCIES,
     getExchangeRates,
+    isZeroDecimalCurrency,
 } from "../services/exchangeRates";
 
 const STORAGE_CURRENCY_KEY = "devo_currency";
@@ -139,13 +140,19 @@ export function CurrencyProvider({ children }) {
     const formatCurrency = useCallback(
         (amountInVnd, options = {}) => {
             const converted = convertFromVnd(amountInVnd);
-            const isVnd = currency === "VND";
-            return new Intl.NumberFormat(numberFormat, {
-                style: "currency",
-                currency,
-                minimumFractionDigits: options.minimumFractionDigits ?? (isVnd ? 0 : 2),
-                maximumFractionDigits: options.maximumFractionDigits ?? (isVnd ? 0 : 2),
-            }).format(converted);
+            const isZeroDecimal = isZeroDecimalCurrency(currency);
+            try {
+                return new Intl.NumberFormat(numberFormat, {
+                    style: "currency",
+                    currency,
+                    minimumFractionDigits:
+                        options.minimumFractionDigits ?? (isZeroDecimal ? 0 : 2),
+                    maximumFractionDigits:
+                        options.maximumFractionDigits ?? (isZeroDecimal ? 0 : 2),
+                }).format(converted);
+            } catch {
+                return `${converted.toLocaleString(numberFormat)} ${currency}`;
+            }
         },
         [convertFromVnd, currency, numberFormat]
     );
@@ -156,24 +163,53 @@ export function CurrencyProvider({ children }) {
             const code = SUPPORTED_CURRENCIES.includes(currencyCode)
                 ? currencyCode
                 : "VND";
-            const isVnd = code === "VND";
-            return new Intl.NumberFormat(numberFormat, {
-                style: "currency",
-                currency: code,
-                minimumFractionDigits: options.minimumFractionDigits ?? (isVnd ? 0 : 2),
-                maximumFractionDigits: options.maximumFractionDigits ?? (isVnd ? 0 : 2),
-            }).format(Number(amount) || 0);
+            const isZeroDecimal = isZeroDecimalCurrency(code);
+            const numeric = Number(amount) || 0;
+            try {
+                return new Intl.NumberFormat(numberFormat, {
+                    style: "currency",
+                    currency: code,
+                    minimumFractionDigits:
+                        options.minimumFractionDigits ?? (isZeroDecimal ? 0 : 2),
+                    maximumFractionDigits:
+                        options.maximumFractionDigits ?? (isZeroDecimal ? 0 : 2),
+                }).format(numeric);
+            } catch {
+                return `${numeric.toLocaleString(numberFormat)} ${code}`;
+            }
         },
         [numberFormat]
+    );
+
+    // Format an exact amount in its own original currency, plus converted display currency in parentheses when different
+    // e.g. "$200.00 (5.090.000 ₫)"
+    const formatWithConversion = useCallback(
+        (originalAmount, originalCurrency = "VND", baseAmountVnd = null) => {
+            const origCode = SUPPORTED_CURRENCIES.includes(originalCurrency)
+                ? originalCurrency
+                : "VND";
+            const origFormatted = formatExactCurrency(originalAmount, origCode);
+            if (origCode === currency) {
+                return origFormatted;
+            }
+            const vndValue =
+                baseAmountVnd !== null && baseAmountVnd !== undefined
+                    ? Number(baseAmountVnd)
+                    : convertToVnd(originalAmount, origCode);
+            return `${origFormatted} (${formatCurrency(vndValue)})`;
+        },
+        [currency, formatExactCurrency, formatCurrency, convertToVnd]
     );
 
     const formatNumber = useCallback(
         (amountInVnd, options = {}) => {
             const converted = convertFromVnd(amountInVnd);
-            const isVnd = currency === "VND";
+            const isZeroDecimal = isZeroDecimalCurrency(currency);
             return new Intl.NumberFormat(numberFormat, {
-                minimumFractionDigits: options.minimumFractionDigits ?? (isVnd ? 0 : 2),
-                maximumFractionDigits: options.maximumFractionDigits ?? (isVnd ? 0 : 2),
+                minimumFractionDigits:
+                    options.minimumFractionDigits ?? (isZeroDecimal ? 0 : 2),
+                maximumFractionDigits:
+                    options.maximumFractionDigits ?? (isZeroDecimal ? 0 : 2),
             }).format(converted);
         },
         [convertFromVnd, currency, numberFormat]
@@ -198,6 +234,7 @@ export function CurrencyProvider({ children }) {
             convertFromVnd,
             formatCurrency,
             formatExactCurrency,
+            formatWithConversion,
             formatNumber,
         }),
         [
@@ -218,6 +255,7 @@ export function CurrencyProvider({ children }) {
             convertFromVnd,
             formatCurrency,
             formatExactCurrency,
+            formatWithConversion,
             formatNumber,
         ]
     );

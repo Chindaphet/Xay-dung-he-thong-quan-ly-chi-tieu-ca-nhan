@@ -1,15 +1,10 @@
 import useLanguage from "../../hooks/useLanguage";
 import useCurrency from "../../hooks/useCurrency";
-
-const CURRENCY_LABELS = {
-    VND: "VND (₫)",
-    USD: "USD ($)",
-    THB: "THB (฿)",
-};
+import { getCurrencyLabel } from "../../services/exchangeRates";
 
 function CurrencyBreakdown({ breakdown = [] }) {
     const { t } = useLanguage();
-    const { enabledCurrencies, formatExactCurrency } = useCurrency();
+    const { enabledCurrencies, formatWithConversion } = useCurrency();
 
     // Hide breakdown if the user only uses a single currency and has no multi-currency records
     const activeCodes = new Set([
@@ -50,7 +45,7 @@ function CurrencyBreakdown({ breakdown = [] }) {
                     >
                         <div className="currency-breakdown-item-head">
                             <span className="currency-breakdown-badge">
-                                {CURRENCY_LABELS[item.currency] || item.currency}
+                                {getCurrencyLabel(item.currency)}
                             </span>
                             <span className="currency-breakdown-count">
                                 {item.count} {t("recentTransactions.records")}
@@ -62,7 +57,7 @@ function CurrencyBreakdown({ breakdown = [] }) {
                                 <span>{t("dashboard.totalIncome")}</span>
                                 <strong className="cb-income">
                                     +
-                                    {formatExactCurrency(
+                                    {formatWithConversion(
                                         item.total_income,
                                         item.currency
                                     )}
@@ -72,7 +67,7 @@ function CurrencyBreakdown({ breakdown = [] }) {
                                 <span>{t("dashboard.totalExpenses")}</span>
                                 <strong className="cb-expense">
                                     -
-                                    {formatExactCurrency(
+                                    {formatWithConversion(
                                         item.total_expenses,
                                         item.currency
                                     )}
@@ -87,7 +82,7 @@ function CurrencyBreakdown({ breakdown = [] }) {
                                             : "cb-expense"
                                     }
                                 >
-                                    {formatExactCurrency(
+                                    {formatWithConversion(
                                         item.net_balance,
                                         item.currency
                                     )}

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import LanguageContext from "./LanguageContextValue";
 import en from "../locales/en/translation";
 import vi from "../locales/vi/translation";
@@ -9,6 +9,14 @@ const translations = {
     en,
     vi,
     th,
+};
+
+const lookup = (code, keys) => {
+    let value = translations[code];
+    for (const part of keys) {
+        value = value?.[part];
+    }
+    return typeof value === "string" ? value : undefined;
 };
 
 export function LanguageProvider({ children }) {
@@ -23,35 +31,38 @@ export function LanguageProvider({ children }) {
         document.documentElement.lang = language;
     }, [language]);
 
-    const changeLanguage = (languageCode) => {
+    const changeLanguage = useCallback((languageCode) => {
         if (!translations[languageCode]) {
             return;
         }
         setLanguage(languageCode);
         localStorage.setItem("language", languageCode);
-    };
+    }, []);
 
-    const lookup = (code, keys) => {
-        let value = translations[code];
-        for (const part of keys) {
-            value = value?.[part];
-        }
-        return typeof value === "string" ? value : undefined;
-    };
+    // Translate a key, falling back to English, optional fallback text, or the key itself.
+    const t = useCallback(
+        (key, fallback) => {
+            const keys = key.split(".");
+            return (
+                lookup(language, keys) ??
+                lookup("en", keys) ??
+                (typeof fallback === "string" ? fallback : key)
+            );
+        },
+        [language]
+    );
 
-    // Translate a key, falling back to English and finally to the key itself.
-    const t = (key) => {
-        const keys = key.split(".");
-        return lookup(language, keys) ?? lookup("en", keys) ?? key;
-    };
+    const value = useMemo(
+        () => ({
+            language,
+            changeLanguage,
+            t,
+        }),
+        [language, changeLanguage, t]
+    );
+
     return (
-        <LanguageContext.Provider
-            value={{
-                language,
-                changeLanguage,
-                t,
-            }}
-        >
+        <LanguageContext.Provider value={value}>
             {children}
         </LanguageContext.Provider>
     );

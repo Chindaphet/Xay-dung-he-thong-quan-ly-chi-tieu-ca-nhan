@@ -184,6 +184,7 @@ function Dashboard({
 
                             <SummaryCards
                                 summary={dashboardData.summary}
+                                currencyBreakdown={dashboardData.currencyBreakdown}
                             />
 
                             <CurrencyBreakdown
@@ -200,6 +201,15 @@ function Dashboard({
                                 <ExpenseCategoryChart
                                     data={
                                         dashboardData.expenseByCategory
+                                    }
+                                    incomeData={
+                                        dashboardData.incomeByCategory
+                                    }
+                                    paymentData={
+                                        dashboardData.expenseByPaymentMethod
+                                    }
+                                    incomePaymentData={
+                                        dashboardData.incomeByPaymentMethod
                                     }
                                 />
                             </div>

@@ -279,9 +279,24 @@ const handleToggleCategory = async (category) => {
 const [pendingDeleteCategory, setPendingDeleteCategory] = useState(null);
 const [deletingCategory, setDeletingCategory] = useState(false);
 
-const handleDeleteCategory = (category) => {
+    const handleDeleteCategory = (category) => {
     setPendingDeleteCategory(category);
 };
+
+useEffect(() => {
+    const handleTourAction = (event) => {
+        const action = event.detail?.action;
+        if (action === "cat:open-form") {
+            setEditingCategoryId(null);
+            setShowForm(true);
+        } else if (action === "cat:close-form" || action === "tour:cleanup") {
+            setShowForm(false);
+        }
+    };
+    window.addEventListener("devo-tour-action", handleTourAction);
+    return () =>
+        window.removeEventListener("devo-tour-action", handleTourAction);
+}, []);
 
 const confirmDeleteCategory = async () => {
     if (!pendingDeleteCategory) return;
@@ -296,6 +311,7 @@ const confirmDeleteCategory = async () => {
         setEditingCategoryId(null);
         setRetryCount((prev) => prev + 1);
     } catch (err) {
+        setPendingDeleteCategory(null);
         setError(
             err.message || t("categories.deleteFailed")
         );
@@ -332,6 +348,7 @@ const confirmDeleteCategory = async () => {
                         <button
                             type="button"
                             className="category-add-button"
+                            data-tour="cat-add-btn"
                             onClick={handleAddCategory}>
                                 <Plus size={18} strokeWidth={2} />
                                 {t("categories.add")}
@@ -362,7 +379,7 @@ const confirmDeleteCategory = async () => {
                             </div>
                         </div>
                     </div>
-                    <div className="category-toolbar">
+                    <div className="category-toolbar" data-tour="cat-toolbar">
                         <div className="category-search">
                             <Search size={18} strokeWidth={2} />
                             <input
@@ -443,7 +460,7 @@ const confirmDeleteCategory = async () => {
     )}
 </div>
 
-        <div className="form-group">
+        <div className="form-group" data-tour="cat-form-name">
             <label htmlFor="category-name">
                 {t("categories.categoryName")}
             </label>
@@ -460,7 +477,7 @@ const confirmDeleteCategory = async () => {
             />
         </div>
 
-        <div className="form-group">
+        <div className="form-group" data-tour="cat-form-type">
             <label htmlFor="category-type">
                 {t("categories.categoryType")}
             </label>
@@ -492,7 +509,7 @@ const confirmDeleteCategory = async () => {
         </div>
 
         
-<div className="form-group">
+<div className="form-group" data-tour="cat-form-icon">
     <label>{t("categories.categoryIcon")}</label>
 
     
@@ -526,16 +543,42 @@ const confirmDeleteCategory = async () => {
     ))}
 </div>
 
-<p className="category-icon-preview">
-    {t("categories.selectedIcon")}:{" "}
-    {formData.icon || t("categories.none")}
-</p>
+<div className="custom-emoji-input-row">
+    <input
+        type="text"
+        className="custom-emoji-input"
+        value={formData.icon}
+        maxLength={12}
+        placeholder={t("categories.customIconPlaceholder")}
+        onChange={(event) =>
+            setFormData((previous) => ({
+                ...previous,
+                icon: event.target.value,
+            }))
+        }
+    />
+    {formData.icon && (
+        <button
+            type="button"
+            className="custom-emoji-clear"
+            onClick={() =>
+                setFormData((previous) => ({
+                    ...previous,
+                    icon: "",
+                }))
+            }
+        >
+            {t("categories.clearIcon")}
+        </button>
+    )}
+</div>
 
 </div>
         <div className="category-form-actions">
             <button
                 type="submit"
                 className="category-save-button"
+                data-tour="cat-form-save"
                 disabled={submitting}
             >
                 {submitting ? t("categories.saving")

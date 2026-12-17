@@ -1,6 +1,10 @@
 
 import useLanguage from "../../hooks/useLanguage";
 import useCurrency from "../../hooks/useCurrency";
+import {
+    formatCategoryLabel,
+    formatPaymentMethodLabel,
+} from "../../utils/entityLabels";
 
 const DATE_LOCALE_MAP = { vi: "vi-VN", th: "th-TH", en: "en-US" };
 
@@ -19,7 +23,7 @@ const formatDate = (date, language) => {
 
 function RecentTransactions({ data = [] }) {
     const { t, language } = useLanguage();
-    const { formatExactCurrency } = useCurrency();
+    const { formatWithConversion } = useCurrency();
     return (
         <section className="recent-transactions-card">
             <div className="recent-transactions-header">
@@ -54,14 +58,22 @@ function RecentTransactions({ data = [] }) {
                                             <div className="transaction-description">
                                                 <strong>{transaction.description || t("recentTransactions.untitled")}</strong>
                                                 <span>
-                                                    {transaction.payment_method_name ||
-                                                        t("recentTransactions.noPaymentMethod")}
+                                                    {formatPaymentMethodLabel(
+                                                        transaction.payment_method_name,
+                                                        transaction.payment_method_type,
+                                                        transaction.payment_method_icon,
+                                                        t,
+                                                        t("recentTransactions.noPaymentMethod")
+                                                    )}
                                                 </span>
                                             </div>
                                         </td>
                                         <td data-label={t("recentTransactions.category")}>
-                                            {transaction.category_name ||t("recentTransactions.uncategorized")}
-                                                
+                                            {formatCategoryLabel(
+                                                transaction.category_name,
+                                                transaction.category_icon,
+                                                t("recentTransactions.uncategorized")
+                                            )}
                                         </td>
                                         <td data-label={t("recentTransactions.date")}>
                                             {formatDate(transaction.transaction_date,language)}
@@ -89,9 +101,10 @@ function RecentTransactions({ data = [] }) {
                                                 
                                             }`}>
                                             {isIncome ? "+" : "-"}
-                                            {formatExactCurrency(
+                                            {formatWithConversion(
                                                 transaction.original_amount ?? transaction.amount,
-                                                transaction.original_currency || "VND"
+                                                transaction.original_currency || "VND",
+                                                transaction.amount
                                             )}
                                         </td>
                                     </tr>

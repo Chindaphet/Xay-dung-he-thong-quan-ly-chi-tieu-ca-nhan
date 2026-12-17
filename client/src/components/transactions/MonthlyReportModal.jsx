@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import useLanguage from "../../hooks/useLanguage";
 import useCurrency from "../../hooks/useCurrency";
+import { formatCategoryLabel } from "../../utils/entityLabels";
 
 function MonthlyReportModal({
     isOpen,
@@ -12,7 +14,7 @@ function MonthlyReportModal({
     endDate = "",
 }) {
     const { t, language } = useLanguage();
-    const { formatCurrency, formatExactCurrency } = useCurrency();
+    const { formatCurrency, formatWithConversion } = useCurrency();
 
     useEffect(() => {
         if (!isOpen) return undefined;
@@ -24,7 +26,13 @@ function MonthlyReportModal({
     }, [isOpen, onClose]);
 
     const categoryMap = useMemo(
-        () => new Map(categories.map((c) => [c.category_id, c.name])),
+        () =>
+            new Map(
+                categories.map((c) => [
+                    c.category_id,
+                    formatCategoryLabel(c.name, c.icon),
+                ])
+            ),
         [categories]
     );
 
@@ -90,7 +98,7 @@ function MonthlyReportModal({
             ? `${startDate || "..."} — ${endDate || "..."}`
             : t("transactions.quickAll");
 
-    return (
+    return createPortal(
         <div
             className="report-modal-overlay"
             onClick={onClose}
@@ -176,10 +184,10 @@ function MonthlyReportModal({
                                     >
                                         <strong>{row.currency}</strong>
                                         <span className="cb-income">
-                                            +{formatExactCurrency(row.income, row.currency)}
+                                            +{formatWithConversion(row.income, row.currency)}
                                         </span>
                                         <span className="cb-expense">
-                                            -{formatExactCurrency(row.expenses, row.currency)}
+                                            -{formatWithConversion(row.expenses, row.currency)}
                                         </span>
                                     </div>
                                 ))}
@@ -254,9 +262,10 @@ function MonthlyReportModal({
                                                 : t("transactions.expense")}
                                         </td>
                                         <td className="num">
-                                            {formatExactCurrency(
+                                            {formatWithConversion(
                                                 tx.original_amount ?? tx.amount,
-                                                tx.original_currency || "VND"
+                                                tx.original_currency || "VND",
+                                                tx.amount
                                             )}
                                         </td>
                                     </tr>
@@ -266,7 +275,8 @@ function MonthlyReportModal({
                     </section>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
 

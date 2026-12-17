@@ -30,7 +30,13 @@ function Budget({
     onLogout,
 }) {
     const { t, language } = useLanguage();
-    const { formatCurrency } = useCurrency();
+    const { currency, convertToVnd, convertFromVnd, formatCurrency } = useCurrency();
+    const toDisplayInput = (vndValue) => {
+        const converted = convertFromVnd(Number(vndValue) || 0);
+        return currency === "VND"
+            ? String(Math.round(converted))
+            : String(Math.round(converted * 100) / 100);
+    };
     const dateLocale =
         language === "vi" ? "vi-VN" : language === "th" ? "th-TH" : "en-US";
     const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -85,6 +91,25 @@ function Budget({
     // Delete Category Budget
     const [deletingCategoryBudgetId, setDeletingCategoryBudgetId] = useState("");
     const [pendingDeleteCategoryId, setPendingDeleteCategoryId] = useState("");
+
+    useEffect(() => {
+        const handleTourAction = (event) => {
+            const action = event.detail?.action;
+            if (action === "budget:open-cat-form") {
+                setCategoryBudgetError("");
+                setIsAddingCategoryBudget(true);
+            } else if (
+                action === "budget:close-cat-form" ||
+                action === "tour:cleanup"
+            ) {
+                setIsAddingCategoryBudget(false);
+                setIsEditingBudget(false);
+            }
+        };
+        window.addEventListener("devo-tour-action", handleTourAction);
+        return () =>
+            window.removeEventListener("devo-tour-action", handleTourAction);
+    }, []);
 
     const formatMoney = (value) => formatCurrency(value);
     const formatMonth = (month) => {
@@ -169,7 +194,7 @@ function Budget({
                 block: "center",
             });
         }
-    }, [isEditingBudget,t]);
+    }, [isEditingBudget]);
     useEffect(() => {
         if (editingCategoryBudgetId && categoryEditFormRef.current) {
             categoryEditFormRef.current.scrollIntoView({
@@ -177,7 +202,7 @@ function Budget({
                 block: "center",
             });
         }
-    }, [editingCategoryBudgetId,t]);
+    }, [editingCategoryBudgetId]);
     useEffect(() => {
         if (isAddingCategoryBudget && categoryAddFormRef.current) {
             categoryAddFormRef.current.scrollIntoView({
@@ -185,7 +210,7 @@ function Budget({
                 block: "center",
             });
         }
-    }, [isAddingCategoryBudget,t]);
+    }, [isAddingCategoryBudget]);
 
     const handleCreateBudget = async (event) => {
     event.preventDefault();
@@ -199,7 +224,7 @@ function Budget({
         setFormError("");
         await createBudget({
             month: selectedMonth,
-            totalAmount: amount,
+            totalAmount: convertToVnd(amount, currency),
         });
         setBudgetAmount("");
         setReloadKey((prev) => prev + 1);
@@ -222,7 +247,7 @@ function Budget({
         setUpdatingBudget(true);
         setEditBudgetError("");
         await updateBudget(budget.budgetId, {
-            totalAmount: amount,
+            totalAmount: convertToVnd(amount, currency),
         });
         setIsEditingBudget(false);
         setEditingBudgetAmount("");
@@ -256,7 +281,7 @@ function Budget({
 
             await createCategoryBudget(budget.budgetId, {
                 categoryId: selectedCategoryId,
-                amount,
+                amount: convertToVnd(amount, currency),
             });
 
             setIsAddingCategoryBudget(false);
@@ -286,7 +311,7 @@ function Budget({
             await updateCategoryBudget(
                 budget.budgetId,
                 categoryId,
-                { amount }
+                { amount: convertToVnd(amount, currency) }
             );
 
             setEditingCategoryBudgetId("");
@@ -357,7 +382,7 @@ function Budget({
                             <p>{formatMonth(selectedMonth)}</p>
                         </div>
 
-                        <div className="budget-month-picker">
+                        <div className="budget-month-picker" data-tour="budget-month">
                         <label>{t("budget.selectMonth")}</label>
 
                         <div className="budget-month-controls">
@@ -452,7 +477,7 @@ function Budget({
                             </button>
                         </div>
                     ) : !budget ? (
-    <div className="budget-empty">
+    <div className="budget-empty" data-tour="budget-total">
         <h3>{t("budget.noBudget")}</h3>
         <p>{t("budget.subtitle")}</p>
 
@@ -462,14 +487,14 @@ function Budget({
         >
             <div className="budget-form-group">
                 <label htmlFor="budget-amount">
-                    {t("budget.budgetAmount")}
+                    {t("budget.budgetAmount")} ({currency})
                 </label>
 
                 <input
                     id="budget-amount"
                     type="number"
-                    min="1"
-                    step="1"
+                    min="0.01"
+                    step="any"
                     value={budgetAmount}
                     onChange={(event) => {
                         setBudgetAmount(event.target.value);
@@ -498,7 +523,7 @@ function Budget({
     </div>
                     ) : (
                         <>
-                            <section className="budget-summary-grid">
+                            <section className="budget-summary-grid" data-tour="budget-total">
                                 <article className="budget-summary-card">
                                 <div className="budget-summary-header">
                                     <span>{t("budget.totalBudget")}</span>
@@ -507,7 +532,7 @@ function Budget({
                                         type="button"
                                         className="budget-edit-button"
                                         onClick={() => {
-                                            setEditingBudgetAmount(String(total));
+                                            setEditingBudgetAmount(toDisplayInput(total));
                                             setEditBudgetError("");
                                             setIsEditingBudget(true);
                                         }}
@@ -537,14 +562,14 @@ function Budget({
     >
         <div className="budget-form-group">
             <label htmlFor="edit-budget-amount">
-                {t("budget.budgetAmount")}
+                {t("budget.budgetAmount")} ({currency})
             </label>
 
             <input
                 id="edit-budget-amount"
                 type="number"
-                min="1"
-                step="1"
+                min="0.01"
+                step="any"
                 value={editingBudgetAmount}
                 onChange={(event) => {
                     setEditingBudgetAmount(event.target.value);
@@ -591,6 +616,7 @@ function Budget({
         <button
             type="button"
             className="budget-add-category-button"
+            data-tour="budget-add-cat-btn"
             onClick={() => {
                 setCategoryBudgetError("");
                 setIsAddingCategoryBudget(true);
@@ -617,7 +643,7 @@ function Budget({
                                 </div>
                             </section>
 
-                            <section className="budget-category-section">
+                            <section className="budget-category-section" data-tour="budget-categories">
                                 <div className="budget-section-heading">
                                     <div>
                                         <h3>{t("budget.categoryBudgets")}</h3>
@@ -629,6 +655,7 @@ function Budget({
                                 <form
                                     ref={categoryAddFormRef}
                                     className="budget-category-form"
+                                    data-tour="budget-cat-form"
                                     onSubmit={handleCreateCategoryBudget}
                                 >
                                     <div className="budget-form-group">
@@ -654,7 +681,9 @@ function Budget({
                                                     key={category.category_id}
                                                     value={category.category_id}
                                                 >
-                                                    {category.name}
+                                                    {category.icon
+                                                        ? `${category.icon} ${category.name}`
+                                                        : category.name}
                                                 </option>
                                             ))}
                                         </CustomSelect>
@@ -662,14 +691,14 @@ function Budget({
 
                                     <div className="budget-form-group">
                                         <label htmlFor="category-budget-amount">
-                                            {t("budget.allocatedAmount")}
+                                            {t("budget.allocatedAmount")} ({currency})
                                         </label>
 
                                         <input
                                             id="category-budget-amount"
                                             type="number"
-                                            min="1"
-                                            step="1"
+                                            min="0.01"
+                                            step="any"
                                             value={categoryBudgetAmount}
                                             onChange={(event) => {
                                                 setCategoryBudgetAmount(event.target.value);
@@ -742,7 +771,8 @@ function Budget({
     >
         <input
             type="number"
-            min="1"
+            min="0.01"
+            step="any"
             value={editingCategoryBudgetAmount}
             onChange={(event) =>
                 setEditingCategoryBudgetAmount(event.target.value)
@@ -826,7 +856,7 @@ function Budget({
                                 className="budget-edit-category-button"
                                 onClick={() => {
                                     setEditingCategoryBudgetId(item.categoryId);
-                                    setEditingCategoryBudgetAmount(item.budgetAmount);
+                                    setEditingCategoryBudgetAmount(toDisplayInput(item.budgetAmount));
                                     setCategoryBudgetError("");
                                 }}
                             >

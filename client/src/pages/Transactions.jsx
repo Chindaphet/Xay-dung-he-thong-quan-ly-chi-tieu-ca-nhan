@@ -4,6 +4,7 @@ import {
     FileText,
     Plus,
     Pencil,
+    Repeat,
     Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +16,10 @@ import SummaryCards from "../components/dashboard/SummaryCards";
 import CurrencyBreakdown from "../components/common/CurrencyBreakdown";
 import MonthlyReportModal from "../components/transactions/MonthlyReportModal";
 import { exportTransactionsToCsv } from "../utils/exportCsv";
+import {
+    formatCategoryLabel,
+    formatPaymentMethodLabel,
+} from "../utils/entityLabels";
 import useLanguage from "../hooks/useLanguage";
 import useCurrency from "../hooks/useCurrency";
 import {
@@ -25,6 +30,12 @@ import {
     updateTransaction,
     deleteTransaction,
 } from "../services/api";
+
+const getLocalToday = () => {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
 
 function Transactions({
     user,
@@ -39,7 +50,7 @@ function Transactions({
         enabledCurrencies,
         convertToVnd,
         getRateToVnd,
-        formatExactCurrency,
+        formatWithConversion,
     } = useCurrency();
     // State
     const [transactions, setTransactions] = useState([]);
@@ -105,7 +116,7 @@ function Transactions({
         paymentMethodId: "",
         amount: "",
         originalCurrency: activeDisplayCurrency || "VND",
-        transactionDate: new Date().toISOString().split("T")[0],
+        transactionDate: getLocalToday(),
         description: "",
     });
 
@@ -166,10 +177,36 @@ function Transactions({
         setRetryCount((count) => count + 1);
     };
 
+    useEffect(() => {
+        const handleTourAction = (event) => {
+            const action = event.detail?.action;
+            if (action === "tx:open-form") {
+                setEditingTransactionId(null);
+                setFormError("");
+                setShowForm(true);
+            } else if (action === "tx:close-form" || action === "tour:cleanup") {
+                setShowForm(false);
+            }
+        };
+        window.addEventListener("devo-tour-action", handleTourAction);
+        return () =>
+            window.removeEventListener("devo-tour-action", handleTourAction);
+    }, []);
+
     // Open Add Transaction Form
     const handleOpenForm = () => {
         setFormError("");
         setEditingTransactionId(null);
+        setFormData({
+            type: "expense",
+            categoryId: "",
+            paymentMethodId: "",
+            amount: "",
+            originalCurrency:
+                activeDisplayCurrency || enabledCurrencies[0] || "VND",
+            transactionDate: getLocalToday(),
+            description: "",
+        });
         setShowForm(true);
         setTimeout(() => {
             transactionFormRef.current?.scrollIntoView({
@@ -247,7 +284,7 @@ const handleCancelDelete = () => {
             paymentMethodId: "",
             amount: "",
             originalCurrency: activeDisplayCurrency || "VND",
-            transactionDate: new Date().toISOString().split("T")[0],
+            transactionDate: getLocalToday(),
             description: "",
         });
     };
@@ -296,7 +333,7 @@ const handleCancelDelete = () => {
             paymentMethodId: "",
             amount: "",
             originalCurrency: activeDisplayCurrency || "VND",
-            transactionDate: new Date().toISOString().split("T")[0],
+            transactionDate: getLocalToday(),
             description: "",
         });
 
@@ -431,13 +468,16 @@ const handleCancelDelete = () => {
 
                     {!loading && !error && (
                         <>
-                            <SummaryCards
-                                summary={{
-                                    total_income: totalIncome,
-                                    total_expenses: totalExpenses,
-                                    net_balance: netBalance,
-                                }}
-                            />
+                            <div data-tour="tx-summary">
+                                <SummaryCards
+                                    summary={{
+                                        total_income: totalIncome,
+                                        total_expenses: totalExpenses,
+                                        net_balance: netBalance,
+                                    }}
+                                    currencyBreakdown={currencyBreakdown}
+                                />
+                            </div>
 
                             <CurrencyBreakdown breakdown={currencyBreakdown} />
 
@@ -447,35 +487,41 @@ const handleCancelDelete = () => {
                                     <h2>{t("transactions.allTransactions")}</h2>
 
                                     <div className="transactions-header-actions">
-                                        <button
-                                            type="button"
-                                            className="export-csv-button"
-                                            disabled={filteredTransactions.length === 0}
-                                            onClick={() => setShowReportModal(true)}
+                                        <div
+                                            data-tour="tx-export"
+                                            style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
                                         >
-                                            <FileText size={16} strokeWidth={2} />
-                                            {t("transactions.printReport")}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="export-csv-button"
+                                                disabled={filteredTransactions.length === 0}
+                                                onClick={() => setShowReportModal(true)}
+                                            >
+                                                <FileText size={16} strokeWidth={2} />
+                                                {t("transactions.printReport")}
+                                            </button>
 
-                                        <button
-                                            type="button"
-                                            className="export-csv-button"
-                                            disabled={filteredTransactions.length === 0}
-                                            onClick={() =>
-                                                exportTransactionsToCsv({
-                                                    transactions: filteredTransactions,
-                                                    categories,
-                                                    paymentMethods,
-                                                })
-                                            }
-                                        >
-                                            <Download size={16} strokeWidth={2} />
-                                            {t("transactions.exportCsv")}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="export-csv-button"
+                                                disabled={filteredTransactions.length === 0}
+                                                onClick={() =>
+                                                    exportTransactionsToCsv({
+                                                        transactions: filteredTransactions,
+                                                        categories,
+                                                        paymentMethods,
+                                                    })
+                                                }
+                                            >
+                                                <Download size={16} strokeWidth={2} />
+                                                {t("transactions.exportCsv")}
+                                            </button>
+                                        </div>
 
                                         <button
                                             type="button"
                                             className="add-transaction-button"
+                                            data-tour="tx-add-btn"
                                             onClick={handleOpenForm}
                                         >
                                             <Plus size={18} strokeWidth={2} />{t("transactions.addTransaction")}
@@ -511,7 +557,7 @@ const handleCancelDelete = () => {
                                             onSubmit={handleSubmit}
                                         >
                                             {/* Transaction Type - Row 1, Column 1 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-type">
                                                 <label htmlFor="transaction-type">
                                                     {t("transactions.transactionType")}
                                                 </label>
@@ -538,7 +584,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Category - Row 2, Column 1 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-category">
                                                 <label htmlFor="transaction-category">
                                                     {t("transactions.category")}
 
@@ -569,14 +615,16 @@ const handleCancelDelete = () => {
                                                                 key={category.category_id}
                                                                 value={category.category_id}
                                                             >
-                                                                {category.name}
+                                                                {category.icon
+                                                                    ? `${category.icon} ${category.name}`
+                                                                    : category.name}
                                                             </option>
                                                         ))}
                                                 </CustomSelect>
                                             </div>
 
                                             {/* Payment Method - Row 1, Column 2 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-payment">
                                                 <label htmlFor="transaction-payment-method">
                                                     {t("transactions.selectPaymentMethod")}
                                                 </label>
@@ -595,19 +643,37 @@ const handleCancelDelete = () => {
                                                         {t("transactions.selectPaymentMethod")}
                                                     </option>
 
-                                                    {paymentMethods.map((method) => (
-                                                        <option
-                                                            key={method.payment_method_id}
-                                                            value={method.payment_method_id}
-                                                        >
-                                                            {method.name}
-                                                        </option>
-                                                    ))}
+                                                    {paymentMethods.map((method) => {
+                                                        const typeKey =
+                                                            method.type === "bank_transfer"
+                                                                ? "paymentMethods.bankTransfer"
+                                                                : method.type === "credit_card"
+                                                                  ? "paymentMethods.creditCard"
+                                                                  : method.type === "debit_card"
+                                                                    ? "paymentMethods.debitCard"
+                                                                    : method.type === "e_wallet"
+                                                                      ? "paymentMethods.eWallet"
+                                                                      : method.type === "other"
+                                                                        ? "paymentMethods.other"
+                                                                        : method.type === "cash"
+                                                                          ? "paymentMethods.cash"
+                                                                          : null;
+                                                        const prefix = method.icon ? `${method.icon} ` : "";
+                                                        const suffix = typeKey ? ` (${t(typeKey)})` : "";
+                                                        return (
+                                                            <option
+                                                                key={method.payment_method_id}
+                                                                value={method.payment_method_id}
+                                                            >
+                                                                {`${prefix}${method.name}${suffix}`}
+                                                            </option>
+                                                        );
+                                                    })}
                                                 </CustomSelect>
                                             </div>
 
                                             {/* Amount - Row 2, Column 2 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-amount">
                                                 <label htmlFor="transaction-amount">
                                                     {t("transactions.amount")}
                                                     {enabledCurrencies.length <= 1
@@ -654,7 +720,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Date - Row 3, Column 1 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-date">
                                                 <label htmlFor="transaction-date">
                                                     {t("transactions.date")}
                                                 </label>
@@ -673,7 +739,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Description - Row 3, Column 2 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-desc">
                                                 <label htmlFor="transaction-description">
                                                     {t("transactions.description")}
                                                 </label>
@@ -706,6 +772,7 @@ const handleCancelDelete = () => {
                                                 <button
                                                     type="submit"
                                                     className="save-transaction-button"
+                                                    data-tour="tx-form-save"
                                                 >
                                                     {editingTransactionId
                                                         ? t("transactions.updateTransaction")
@@ -716,6 +783,7 @@ const handleCancelDelete = () => {
                                     </div>
                                 )}
 
+                                <div data-tour="tx-filters">
                                 {/* Quick Date Filter Chips */}
                                 <div className="transaction-quick-ranges">
                                     {[
@@ -822,10 +890,13 @@ const handleCancelDelete = () => {
                                                 key={category.category_id}
                                                 value={category.category_id}
                                             >
-                                                {category.name}
+                                                {category.icon
+                                                    ? `${category.icon} ${category.name}`
+                                                    : category.name}
                                             </option>
                                         ))}
                                     </CustomSelect>
+                                </div>
                                 </div>
 
                                 {/* Transactions Table */}
@@ -864,15 +935,28 @@ const handleCancelDelete = () => {
                                                         (item) =>
                                                             item.category_id === transaction.category_id
                                                     );
+                                                    const paymentMethod = paymentMethods.find(
+                                                        (item) =>
+                                                            item.payment_method_id === transaction.payment_method_id
+                                                    );
+                                                    const paymentLabel = formatPaymentMethodLabel(
+                                                        paymentMethod?.name || transaction.payment_method_name,
+                                                        paymentMethod?.type || transaction.payment_method_type,
+                                                        paymentMethod?.icon || transaction.payment_method_icon,
+                                                        t
+                                                    );
 
                                                     return (
                                                         <tr key={transaction.transactions_id}>
                                                             <td className="transaction-actions" data-label={t("common.actions")}>
                                                                 {transaction.recurring_id ? (
-                                                                    <span>-</span>
-                                                                ) : (    
-                                                                    <>
-                                                                        <button 
+                                                                    <span className="transaction-recurring-badge">
+                                                                        <Repeat size={13} strokeWidth={2} aria-hidden="true" />
+                                                                        {t("transactions.recurringBadge")}
+                                                                    </span>
+                                                                ) : (
+                                                                    <div className="transaction-actions-group">
+                                                                        <button
                                                                             type="button"
                                                                             className="transaction-icon-button edit-icon-button"
                                                                             onClick={() => handleEditTransaction(transaction)}
@@ -882,23 +966,39 @@ const handleCancelDelete = () => {
                                                                         </button>
                                                                         <button
                                                                             type="button"
-                                                                         className="transaction-icon-button delete-icon-button"
+                                                                            className="transaction-icon-button delete-icon-button"
                                                                             onClick={() => handleDeleteTransaction(transaction)}
                                                                             title={t("transactions.delete")}
                                                                             aria-label={t("transactions.delete")}>
                                                                                 <Trash2 size={16} strokeWidth={2} />
                                                                         </button>
-                                                                    </>
+                                                                    </div>
                                                                 )}
                                                             </td>
                                                             <td data-label={t("transactions.date")}>{new Date(transaction.transaction_date).toLocaleDateString("en-GB")}</td>
-                                                            <td data-label={t("transactions.description")}>{transaction.description || "-"}</td>
-                                                            <td data-label={t("transactions.category")}>{category?.name || t("transactions.unknown")}</td>
-                                                            <td data-label={t("transactions.transactionType")}>{transaction.type}</td>
+                                                            <td data-label={t("transactions.description")}>
+                                                                <div className="transaction-description">
+                                                                    <strong>{transaction.description || "-"}</strong>
+                                                                    {paymentLabel && <span>{paymentLabel}</span>}
+                                                                </div>
+                                                            </td>
+                                                            <td data-label={t("transactions.category")}>
+                                                                {formatCategoryLabel(
+                                                                    category?.name || transaction.category_name,
+                                                                    category?.icon || transaction.category_icon,
+                                                                    t("transactions.unknown")
+                                                                )}
+                                                            </td>
+                                                            <td data-label={t("transactions.transactionType")}>
+                                                                {transaction.type === "income"
+                                                                    ? t("transactions.income")
+                                                                    : t("transactions.expense")}
+                                                            </td>
                                                             <td data-label={t("transactions.amount")}>
-                                                                {formatExactCurrency(
+                                                                {formatWithConversion(
                                                                     transaction.original_amount ?? transaction.amount,
-                                                                    transaction.original_currency || "VND"
+                                                                    transaction.original_currency || "VND",
+                                                                    transaction.amount
                                                                 )}
                                                             </td>
                                                         </tr>

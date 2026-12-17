@@ -6,6 +6,8 @@ import {
     Wallet,
     Repeat,
     ChartNoAxesCombined,
+    Target,
+    FolderKanban,
     ChevronDown,
     ChevronRight,
     Send,
@@ -35,8 +37,8 @@ const COPY = {
         searchPlaceholder: "Search help topics, e.g. Google login, budget, recurring...",
         clearSearch: "Clear search",
         quickGuidesTitle: "Quick Start Guides",
-        quickGuidesSubtitle: "Jump straight into any feature to get started.",
-        openFeature: "Open",
+        quickGuidesSubtitle: "Click any card to launch an interactive step-by-step walkthrough.",
+        openFeature: "Start Guide",
         faqTitle: "Frequently Asked Questions",
         faqSubtitle: "Quick answers to common questions about Devo.",
         noFaqResults: "No matching help topics found.",
@@ -75,6 +77,20 @@ const COPY = {
                 desc: "Compare spending periods, spot top categories, and simulate savings goals.",
                 icon: ChartNoAxesCombined,
                 tint: "warning",
+            },
+            {
+                id: "savings-goals",
+                title: "Savings Goals",
+                desc: "Create personal targets, choose currencies, and track your deposit progress.",
+                icon: Target,
+                tint: "success",
+            },
+            {
+                id: "categories",
+                title: "Categories Setup",
+                desc: "Create custom income & expense categories with icons and chart colors.",
+                icon: FolderKanban,
+                tint: "primary",
             },
         ],
         faqs: [
@@ -162,8 +178,8 @@ const COPY = {
         searchPlaceholder: "Tìm chủ đề hỗ trợ, vd: Google, ngân sách, định kỳ...",
         clearSearch: "Xóa tìm kiếm",
         quickGuidesTitle: "Hướng dẫn nhanh",
-        quickGuidesSubtitle: "Chọn một tính năng để mở và trải nghiệm ngay.",
-        openFeature: "Mở ngay",
+        quickGuidesSubtitle: "Chọn một tính năng để bắt đầu hướng dẫn tương tác từng bước.",
+        openFeature: "Xem hướng dẫn",
         faqTitle: "Câu hỏi thường gặp",
         faqSubtitle: "Giải đáp các thắc mắc phổ biến khi sử dụng Devo.",
         noFaqResults: "Không tìm thấy chủ đề phù hợp.",
@@ -202,6 +218,20 @@ const COPY = {
                 desc: "So sánh chi tiêu giữa các kỳ, xem nhóm chi nhiều nhất và mô phỏng mục tiêu tiết kiệm.",
                 icon: ChartNoAxesCombined,
                 tint: "warning",
+            },
+            {
+                id: "savings-goals",
+                title: "Mục tiêu tiết kiệm",
+                desc: "Tạo mục tiêu cá nhân, chọn tiền tệ và theo dõi tiến độ tích lũy trực quan.",
+                icon: Target,
+                tint: "success",
+            },
+            {
+                id: "categories",
+                title: "Quản lý danh mục",
+                desc: "Tự tạo danh mục thu/chi kèm biểu tượng và màu sắc riêng cho biểu đồ.",
+                icon: FolderKanban,
+                tint: "primary",
             },
         ],
         faqs: [
@@ -289,8 +319,8 @@ const COPY = {
         searchPlaceholder: "ค้นหาหัวข้อ เช่น ล็อกอิน Google, งบประมาณ, รายการประจำ...",
         clearSearch: "ล้างการค้นหา",
         quickGuidesTitle: "คู่มือเริ่มต้นใช้งานด่วน",
-        quickGuidesSubtitle: "คลิกเลือกฟีเจอร์ที่ต้องการเพื่อเปิดใช้งานทันที",
-        openFeature: "เปิดดู",
+        quickGuidesSubtitle: "คลิกเลือกฟีเจอร์เพื่อเปิดโหมดสอนใช้งานทีละขั้นแบบโต้ตอบ",
+        openFeature: "เริ่มสอนใช้งาน",
         faqTitle: "คำถามที่พบบ่อย (FAQ)",
         faqSubtitle: "คำตอบรวดเร็วสำหรับข้อสงสัยทั่วไปเกี่ยวกับการใช้งาน Devo",
         noFaqResults: "ไม่พบหัวข้อช่วยเหลือที่ตรงกับคำค้นหา",
@@ -329,6 +359,20 @@ const COPY = {
                 desc: "เปรียบเทียบรายจ่ายแต่ละช่วง ดูหมวดที่ใช้มากที่สุด และทดลองจำลองแผนออมเงิน",
                 icon: ChartNoAxesCombined,
                 tint: "warning",
+            },
+            {
+                id: "savings-goals",
+                title: "ตั้งเป้าหมายการออม",
+                desc: "สร้างเป้าหมายเก็บเงิน เลือกสกุลเงิน ไอคอน และติดตามยอดเงินออมแบบเรียลไทม์",
+                icon: Target,
+                tint: "success",
+            },
+            {
+                id: "categories",
+                title: "จัดการหมวดหมู่รายรับ-รายจ่าย",
+                desc: "สร้างหมวดหมู่เองได้อิสระ พร้อมเลือกสีประจำกราฟและอิโมจิที่ชอบ",
+                icon: FolderKanban,
+                tint: "primary",
             },
         ],
         faqs: [
@@ -413,6 +457,7 @@ function HelpCenter({
     isSidebarOpen,
     onToggleSidebar,
     onNavigate,
+    onStartTour,
     onLogout,
 }) {
     const { language } = useLanguage();
@@ -588,7 +633,11 @@ function HelpCenter({
                                         key={guide.id}
                                         type="button"
                                         className="help-guide-card"
-                                        onClick={() => onNavigate?.(guide.id)}
+                                        onClick={() =>
+                                            onStartTour
+                                                ? onStartTour(guide.id)
+                                                : onNavigate?.(guide.id)
+                                        }
                                     >
                                         <div
                                             className={`help-guide-icon tint-${guide.tint}`}

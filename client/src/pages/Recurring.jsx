@@ -49,7 +49,12 @@ function Recurring({
     onLogout,
 }) {
     const { t } = useLanguage();
-    const { formatCurrency } = useCurrency();
+    const {
+        currency,
+        enabledCurrencies,
+        convertToVnd,
+        formatWithConversion,
+    } = useCurrency();
     const recurringFormRef = useRef(null);
 
     // Data states
@@ -78,6 +83,7 @@ function Recurring({
         categoryId: "",
         paymentMethodId: "",
         amount: "",
+        currency: currency || enabledCurrencies[0] || "VND",
         description: "",
         frequency: "monthly",
         startDate: getToday(),
@@ -144,11 +150,27 @@ function Recurring({
         setRetryCount((count) => count + 1);
     };
 
+    useEffect(() => {
+        const handleTourAction = (event) => {
+            const action = event.detail?.action;
+            if (action === "rec:open-form") {
+                setEditingRecurringId(null);
+                setShowForm(true);
+            } else if (action === "rec:close-form" || action === "tour:cleanup") {
+                setShowForm(false);
+            }
+        };
+        window.addEventListener("devo-tour-action", handleTourAction);
+        return () =>
+            window.removeEventListener("devo-tour-action", handleTourAction);
+    }, []);
+
     // Open create form
     const handleOpenForm = () => {
         setEditingRecurringId(null);
         setFormData({
             ...initialFormData,
+            currency: currency || enabledCurrencies[0] || "VND",
             startDate: getToday(),
         });
         setShowForm(true);
@@ -162,7 +184,12 @@ function Recurring({
             type: recurring.type,
             categoryId: recurring.category_id,
             paymentMethodId: recurring.payment_method_id || "",
-            amount: recurring.amount,
+            amount: String(recurring.original_amount ?? recurring.amount ?? ""),
+            currency:
+                recurring.original_currency ||
+                currency ||
+                enabledCurrencies[0] ||
+                "VND",
             description: recurring.description || "",
             frequency: recurring.frequency,
             startDate: String(recurring.start_date).split("T")[0],
@@ -234,11 +261,19 @@ function Recurring({
             return;
         }
 
+        const chosenCurrency =
+            enabledCurrencies.length > 1
+                ? formData.currency || currency || enabledCurrencies[0]
+                : currency || enabledCurrencies[0] || "VND";
+
+        const originalAmount = Number(formData.amount);
         const recurringData = {
             type: formData.type,
             categoryId: formData.categoryId,
             paymentMethodId: formData.paymentMethodId || null,
-            amount: Number(formData.amount),
+            amount: convertToVnd(originalAmount, chosenCurrency),
+            originalCurrency: chosenCurrency,
+            originalAmount,
             description: formData.description.trim() || null,
             frequency: formData.frequency,
             startDate,
@@ -384,13 +419,14 @@ const filteredRecurring = recurringTransactions.filter(
                                 <button
                                     type="button"
                                     className="add-recurring-button"
+                                    data-tour="rec-add-btn"
                                     onClick={handleOpenForm}
                                 >
                                     + {t("recurring.addRecurring")}
                                 </button>
                             </div>
                             {/* Recurring Summary */}
-<div className="recurring-summary">
+<div className="recurring-summary" data-tour="rec-stats">
     <div className="recurring-summary-card">
         <div className="recurring-summary-info">
             <span>{t("recurring.totalRecurring")}</span>
@@ -448,7 +484,7 @@ const filteredRecurring = recurringTransactions.filter(
                                         onSubmit={handleSubmit}
                                     >
                                         {/* Transaction Type */}
-                                        <div className="form-group">
+                                        <div className="form-group" data-tour="rec-form-type">
                                             <label htmlFor="recurring-type">
                                                 {t("recurring.transactionType")}
                                             </label>
@@ -508,7 +544,9 @@ const filteredRecurring = recurringTransactions.filter(
                                                             key={category.category_id}
                                                             value={category.category_id}
                                                         >
-                                                            {category.name}
+                                                            {category.icon
+                                                                ? `${category.icon} ${category.name}`
+                                                                : category.name}
                                                         </option>
                                                     ))}
                                             </CustomSelect>
@@ -536,42 +574,81 @@ const filteredRecurring = recurringTransactions.filter(
 
                                                 {paymentMethods
                                                     .filter((method) => method.is_active)
-                                                    .map((method) => (
-                                                        <option
-                                                            key={method.payment_method_id}
-                                                            value={method.payment_method_id}
-                                                        >
-                                                            {method.name}
-                                                        </option>
-                                                    ))}
+                                                    .map((method) => {
+                                                        const typeKey =
+                                                            method.type === "bank_transfer"
+                                                                ? "paymentMethods.bankTransfer"
+                                                                : method.type === "credit_card"
+                                                                  ? "paymentMethods.creditCard"
+                                                                  : method.type === "debit_card"
+                                                                    ? "paymentMethods.debitCard"
+                                                                    : method.type === "e_wallet"
+                                                                      ? "paymentMethods.eWallet"
+                                                                      : method.type === "other"
+                                                                        ? "paymentMethods.other"
+                                                                        : method.type === "cash"
+                                                                          ? "paymentMethods.cash"
+                                                                          : null;
+                                                        const prefix = method.icon ? `${method.icon} ` : "";
+                                                        const suffix = typeKey ? ` (${t(typeKey)})` : "";
+                                                        return (
+                                                            <option
+                                                                key={method.payment_method_id}
+                                                                value={method.payment_method_id}
+                                                            >
+                                                                {`${prefix}${method.name}${suffix}`}
+                                                            </option>
+                                                        );
+                                                    })}
                                             </CustomSelect>
                                         </div>
 
                                         {/* Amount */}
-                                        <div className="form-group">
+                                        <div className="form-group" data-tour="rec-form-amount">
                                             <label htmlFor="recurring-amount">
-                                                {t("recurring.amount")}
+                                                {t("recurring.amount")} ({formData.currency || currency})
                                             </label>
 
-                                            <input
-                                                id="recurring-amount"
-                                                type="number"
-                                                min="0.01"
-                                                step="0.01"
-                                                placeholder={t("recurring.enterAmount")}
-                                                value={formData.amount}
-                                                onChange={(event) =>
-                                                    handleFormChange(
-                                                        "amount",
-                                                        event.target.value
-                                                    )
-                                                }
-                                                required
-                                            />
+                                            <div className="transaction-amount-input-row">
+                                                <input
+                                                    id="recurring-amount"
+                                                    type="number"
+                                                    min="0.01"
+                                                    step="any"
+                                                    placeholder={t("recurring.enterAmount")}
+                                                    value={formData.amount}
+                                                    onChange={(event) =>
+                                                        handleFormChange(
+                                                            "amount",
+                                                            event.target.value
+                                                        )
+                                                    }
+                                                    required
+                                                />
+                                                {enabledCurrencies.length > 1 && (
+                                                    <CustomSelect
+                                                        id="recurring-currency"
+                                                        className="transaction-currency-select"
+                                                        value={formData.currency || currency}
+                                                        onChange={(event) =>
+                                                            handleFormChange(
+                                                                "currency",
+                                                                event.target.value
+                                                            )
+                                                        }
+                                                    >
+                                                        {enabledCurrencies.map((code) => (
+                                                            <option key={code} value={code}>
+                                                                {code}
+                                                            </option>
+                                                        ))}
+                                                    </CustomSelect>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {/* Frequency */}
-                                        <div className="form-group">
+                                        <div className="form-group" data-tour="rec-form-frequency">
                                             <label htmlFor="recurring-frequency">
                                                 {t("recurring.frequency")}
                                             </label>
@@ -675,6 +752,7 @@ const filteredRecurring = recurringTransactions.filter(
                                             <button
                                                 type="submit"
                                                 className="save-recurring-button"
+                                                data-tour="rec-form-save"
                                                 disabled={saving}
                                             >
                                                 {saving
@@ -689,7 +767,7 @@ const filteredRecurring = recurringTransactions.filter(
                             )}
 
                             {/* Search and Filters */}
-<div className="recurring-toolbar">
+<div className="recurring-toolbar" data-tour="rec-filters">
     <div className="recurring-search">
         <i className="fas fa-search"></i>
         <input
@@ -806,14 +884,32 @@ const filteredRecurring = recurringTransactions.filter(
                                                                 {recurring.description || "-"}
                                                             </strong>
                                                             <small>
-                                                                {paymentMethod?.name ||
-                                                                    t("recurring.noPaymentMethod")}
+                                                                {paymentMethod
+                                                                    ? `${paymentMethod.icon ? `${paymentMethod.icon} ` : ""}${paymentMethod.name}${
+                                                                          paymentMethod.type
+                                                                              ? ` (${t(
+                                                                                    paymentMethod.type === "bank_transfer"
+                                                                                        ? "paymentMethods.bankTransfer"
+                                                                                        : paymentMethod.type === "credit_card"
+                                                                                          ? "paymentMethods.creditCard"
+                                                                                          : paymentMethod.type === "debit_card"
+                                                                                            ? "paymentMethods.debitCard"
+                                                                                            : paymentMethod.type === "e_wallet"
+                                                                                              ? "paymentMethods.eWallet"
+                                                                                              : paymentMethod.type === "other"
+                                                                                                ? "paymentMethods.other"
+                                                                                                : "paymentMethods.cash"
+                                                                                )})`
+                                                                              : ""
+                                                                      }`
+                                                                    : t("recurring.noPaymentMethod")}
                                                             </small>
                                                         </td>
 
                                                         <td data-label={t("recurring.category")}>
-                                                            {category?.name ||
-                                                                t("transactions.unknown")}
+                                                            {category
+                                                                ? `${category.icon ? `${category.icon} ` : ""}${category.name}`
+                                                                : t("transactions.unknown")}
                                                         </td>
 
                                                         <td data-label={t("recurring.transactionType")}>
@@ -823,7 +919,11 @@ const filteredRecurring = recurringTransactions.filter(
                                                         </td>
 
                                                         <td data-label={t("recurring.amount")}>
-                                                            {formatCurrency(
+                                                            {formatWithConversion(
+                                                                recurring.original_amount ??
+                                                                    recurring.amount,
+                                                                recurring.original_currency ||
+                                                                    "VND",
                                                                 recurring.amount
                                                             )}
                                                         </td>

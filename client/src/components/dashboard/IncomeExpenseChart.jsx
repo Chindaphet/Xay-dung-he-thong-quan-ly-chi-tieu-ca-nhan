@@ -142,8 +142,10 @@ function IncomeExpenseChart({ data = [] }) {
 
             order: 1,
             grouped: true,
-            maxBarThickness: 38,
-            borderRadius: 5,
+            categoryPercentage: groupedData.length === 1 ? 0.28 : 0.65,
+            barPercentage: 0.72,
+            maxBarThickness: 44,
+            borderRadius: 6,
             borderSkipped: false,
         },
             {
@@ -156,8 +158,10 @@ function IncomeExpenseChart({ data = [] }) {
 
     order: 2,
     grouped: true,
-    maxBarThickness: 38,
-    borderRadius: 5,
+    categoryPercentage: groupedData.length === 1 ? 0.28 : 0.65,
+    barPercentage: 0.72,
+    maxBarThickness: 44,
+    borderRadius: 6,
     borderSkipped: false,
 },
         ],
@@ -168,8 +172,8 @@ function IncomeExpenseChart({ data = [] }) {
         maintainAspectRatio: false,
 
         interaction: {
-            mode: "index",
-            intersect: false,
+            mode: "nearest",
+            intersect: true,
         },
 
         plugins: {
@@ -186,6 +190,14 @@ function IncomeExpenseChart({ data = [] }) {
             },
 
             tooltip: {
+                position: "nearest",
+                backgroundColor: "#0f172a",
+                titleColor: "#f8fafc",
+                bodyColor: "#e2e8f0",
+                borderColor: "rgba(148, 163, 184, 0.28)",
+                borderWidth: 1,
+                padding: 10,
+                cornerRadius: 8,
                 callbacks: {
                     label: (context) =>
                         `${context.dataset.label}: ${formatCurrency(

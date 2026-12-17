@@ -1,0 +1,258 @@
+/* =========================================================
+   Game-Style Interactive Spotlight Guided Tour
+   ========================================================= */
+
+.tour-overlay-root {
+    position: fixed;
+    inset: 0;
+    z-index: 1250;
+    pointer-events: none;
+}
+
+.tour-backdrop-panel {
+    position: fixed;
+    background: rgba(6, 10, 24, 0.62);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    pointer-events: auto;
+    transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-backdrop-full {
+    inset: 0;
+}
+
+.tour-spotlight-ring {
+    position: fixed;
+    border-radius: 14px;
+    border: 2px solid var(--primary);
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--primary) 28%, transparent),
+        0 0 28px color-mix(in srgb, var(--primary) 45%, transparent);
+    pointer-events: none;
+    transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: tour-pulse-ring 2s ease-in-out infinite;
+}
+
+@keyframes tour-pulse-ring {
+    0%, 100% {
+        box-shadow:
+            0 0 0 4px color-mix(in srgb, var(--primary) 25%, transparent),
+            0 0 24px color-mix(in srgb, var(--primary) 40%, transparent);
+    }
+    50% {
+        box-shadow:
+            0 0 0 7px color-mix(in srgb, var(--primary) 38%, transparent),
+            0 0 34px color-mix(in srgb, var(--primary) 55%, transparent);
+    }
+}
+
+.tour-popover {
+    position: fixed;
+    pointer-events: auto;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+    border-radius: 16px;
+    padding: 18px 20px 16px;
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.38),
+        0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent);
+    transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: tour-popover-in 0.22s ease-out;
+}
+
+@keyframes tour-popover-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.tour-popover.tour-arrow-top::before,
+.tour-popover.tour-arrow-bottom::before {
+    content: "";
+    position: absolute;
+    left: var(--tour-arrow-x, 50%);
+    width: 12px;
+    height: 12px;
+    background: var(--surface);
+    border-left: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+    border-top: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.tour-popover.tour-arrow-top::before {
+    top: -7px;
+}
+
+.tour-popover.tour-arrow-bottom::before {
+    bottom: -7px;
+    transform: translateX(-50%) rotate(225deg);
+}
+
+.tour-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.tour-guide-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.tour-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tour-close-btn:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+}
+
+.tour-popover-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.35;
+}
+
+.tour-popover-desc {
+    margin: 0 0 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.tour-popover-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.tour-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tour-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--border);
+    cursor: pointer;
+    transition: width 0.2s ease, background 0.2s ease;
+}
+
+.tour-dot.active {
+    width: 20px;
+    background: var(--primary);
+}
+
+.tour-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.tour-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.tour-btn:active {
+    transform: scale(0.97);
+}
+
+.tour-btn-ghost {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 7px 8px;
+}
+
+.tour-btn-ghost:hover {
+    color: var(--text-primary);
+    background: var(--surface-hover);
+}
+
+.tour-btn-secondary {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text-primary);
+}
+
+.tour-btn-secondary:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.tour-btn-primary {
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: var(--on-primary, #ffffff);
+}
+
+.tour-btn-primary:hover {
+    filter: brightness(1.08);
+}
+
+@media (max-width: 480px) {
+    .tour-popover {
+        padding: 15px 16px 14px;
+    }
+
+    .tour-popover-title {
+        font-size: 15px;
+    }
+
+    .tour-popover-desc {
+        font-size: 13px;
+    }
+}
