@@ -184,6 +184,7 @@ function Dashboard({
 
                             <SummaryCards
                                 summary={dashboardData.summary}
+                                currencyBreakdown={dashboardData.currencyBreakdown}
                             />
 
                             <CurrencyBreakdown

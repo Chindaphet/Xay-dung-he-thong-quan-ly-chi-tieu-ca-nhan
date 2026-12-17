@@ -10,13 +10,140 @@ import {
     UserRound,
     Settings,
     LogOut,
+    AlertTriangle,
+    Target,
+    Repeat,
+    MessageSquareText,
+    ArrowLeftRight,
+    CheckCircle2,
+    RefreshCw,
 } from "lucide-react";
-import { getSettings, updateSettings } from "../../services/api";
-import { useEffect, useRef, useState } from "react";
+import {
+    getSettings,
+    updateSettings,
+    getLiveNotifications,
+} from "../../services/api";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useLanguage from "../../hooks/useLanguage";
+import useCurrency from "../../hooks/useCurrency";
 import { useTheme } from "../../contexts/ThemeContext";
 
-const READ_NOTIFICATIONS_KEY = "devo-read-notifications";
+const READ_NOTIFICATIONS_KEY = "devo-read-notifications-v2";
+const DISMISSED_NOTIFICATIONS_KEY = "devo-dismissed-notifications-v2";
+
+const getDismissedIds = () => {
+    try {
+        const raw = localStorage.getItem(DISMISSED_NOTIFICATIONS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch {
+        return new Set();
+    }
+};
+
+const saveDismissedIds = (idsSet) => {
+    try {
+        localStorage.setItem(
+            DISMISSED_NOTIFICATIONS_KEY,
+            JSON.stringify(Array.from(idsSet).slice(-150))
+        );
+    } catch {
+        // Ignore storage errors
+    }
+};
+
+const NOTIFICATION_COPY = {
+    th: {
+        liveSubtitle: "อัปเดตจากข้อมูลจริงของคุณ",
+        liveFooter: "คลิกที่รายการเพื่อเปิดดูหน้านั้นทันที",
+        clearAll: "ล้างทั้งหมด",
+        dismiss: "ลบการแจ้งเตือนนี้",
+        loading: "กำลังโหลดการแจ้งเตือน...",
+        emptyHint: "ยังไม่มีการแจ้งเตือนใหม่ ทุกอย่างเรียบร้อยดี!",
+        justNow: "เมื่อสักครู่",
+        minsAgo: (m) => `${m} นาทีที่แล้ว`,
+        hoursAgo: (h) => `${h} ชม. ที่แล้ว`,
+        daysAgo: (d) => `${d} วันที่แล้ว`,
+        budgetExceededTitle: "เกินงบประมาณรายเดือนแล้ว!",
+        budgetExceededMsg: (pct) => `คุณใช้จ่ายไป ${pct}% ของงบเดือนนี้แล้ว`,
+        budgetWarningTitle: "ใกล้ถึงวงเงินงบประมาณ",
+        budgetWarningMsg: (pct) => `ใช้จ่ายไปแล้ว ${pct}% ของงบประมาณเดือนนี้`,
+        supportReplyTitle: "ฝ่ายสนับสนุนตอบกลับแล้ว",
+        goalDoneTitle: "ยินดีด้วย! ออมครบเป้าหมายแล้ว",
+        goalDoneMsg: (name) => `เป้าหมาย "${name}" บรรลุ 100% เรียบร้อย`,
+        goalNearTitle: "เป้าหมายการออมใกล้สำเร็จแล้ว",
+        goalNearMsg: (name, pct) => `"${name}" คืบหน้าไปแล้ว ${pct}%`,
+        recurringTitle: "รายการประจำอัตโนมัติกำลังทำงาน",
+        recurringMsg: (count) => `มี ${count} รายการประจำที่ตั้งเวลาไว้`,
+        latestTxTitle: "รายการธุรกรรมล่าสุด",
+        incomeLabel: "รายรับ",
+        expenseLabel: "รายจ่าย",
+    },
+    en: {
+        liveSubtitle: "Live updates from your account",
+        liveFooter: "Click any alert to jump straight to that page",
+        clearAll: "Clear all",
+        dismiss: "Dismiss notification",
+        loading: "Loading notifications...",
+        emptyHint: "You're all caught up! No new alerts right now.",
+        justNow: "Just now",
+        minsAgo: (m) => `${m}m ago`,
+        hoursAgo: (h) => `${h}h ago`,
+        daysAgo: (d) => `${d}d ago`,
+        budgetExceededTitle: "Monthly Budget Exceeded!",
+        budgetExceededMsg: (pct) => `You have spent ${pct}% of this month's budget.`,
+        budgetWarningTitle: "Approaching Budget Limit",
+        budgetWarningMsg: (pct) => `You have used ${pct}% of this month's budget.`,
+        supportReplyTitle: "Support Replied to Your Ticket",
+        goalDoneTitle: "Savings Goal Reached!",
+        goalDoneMsg: (name) => `"${name}" has reached 100% of its target.`,
+        goalNearTitle: "Almost at Your Savings Goal",
+        goalNearMsg: (name, pct) => `"${name}" is now ${pct}% complete.`,
+        recurringTitle: "Active Recurring Rules",
+        recurringMsg: (count) => `${count} scheduled rule(s) running automatically.`,
+        latestTxTitle: "Latest Transaction Recorded",
+        incomeLabel: "Income",
+        expenseLabel: "Expense",
+    },
+    vi: {
+        liveSubtitle: "Cập nhật trực tiếp từ dữ liệu thật",
+        liveFooter: "Nhấn vào thông báo để mở trang tương ứng",
+        clearAll: "Xóa tất cả",
+        dismiss: "Xóa thông báo này",
+        loading: "Đang tải thông báo...",
+        emptyHint: "Không có thông báo mới. Mọi thứ đều ổn!",
+        justNow: "Vừa xong",
+        minsAgo: (m) => `${m} phút trước`,
+        hoursAgo: (h) => `${h} giờ trước`,
+        daysAgo: (d) => `${d} ngày trước`,
+        budgetExceededTitle: "Đã vượt ngân sách tháng!",
+        budgetExceededMsg: (pct) => `Bạn đã chi ${pct}% ngân sách tháng này.`,
+        budgetWarningTitle: "Sắp chạm hạn mức ngân sách",
+        budgetWarningMsg: (pct) => `Bạn đã sử dụng ${pct}% ngân sách tháng này.`,
+        supportReplyTitle: "Hỗ trợ đã phản hồi yêu cầu",
+        goalDoneTitle: "Hoàn thành mục tiêu tiết kiệm!",
+        goalDoneMsg: (name) => `Mục tiêu "${name}" đã đạt 100%.`,
+        goalNearTitle: "Sắp đạt mục tiêu tiết kiệm",
+        goalNearMsg: (name, pct) => `"${name}" đã hoàn thành ${pct}%.`,
+        recurringTitle: "Giao dịch định kỳ đang hoạt động",
+        recurringMsg: (count) => `Đang có ${count} lịch tự động chạy.`,
+        latestTxTitle: "Giao dịch gần nhất",
+        incomeLabel: "Thu nhập",
+        expenseLabel: "Chi tiêu",
+    },
+};
+
+const formatRelativeTime = (timestamp, copy) => {
+    if (!timestamp) return copy.justNow;
+    const diffMs = Math.max(0, Date.now() - new Date(timestamp).getTime());
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return copy.justNow;
+    if (mins < 60) return copy.minsAgo(mins);
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return copy.hoursAgo(hours);
+    const days = Math.floor(hours / 24);
+    return copy.daysAgo(days);
+};
 
 const getInitialReadIds = () => {
     try {
@@ -28,10 +155,12 @@ const getInitialReadIds = () => {
     }
 };
 
-const saveReadIds = (list) => {
+const saveReadIds = (idsSet) => {
     try {
-        const ids = list.filter((item) => item.read).map((item) => item.id);
-        localStorage.setItem(READ_NOTIFICATIONS_KEY, JSON.stringify(ids));
+        localStorage.setItem(
+            READ_NOTIFICATIONS_KEY,
+            JSON.stringify(Array.from(idsSet).slice(-100))
+        );
     } catch {
         // Ignore storage errors
     }
@@ -47,34 +176,56 @@ function Header({
     onLogout,
 }) {
     const { t, language, changeLanguage } = useLanguage();
+    const { formatWithConversion } = useCurrency();
     const { theme, setTheme } = useTheme();
     const [activeDropdown, setActiveDropdown] = useState(null);
-    const [notifications, setNotifications] = useState(() => {
-        const readIds = getInitialReadIds();
-        return [
-            {
-                id: 1,
-                titleKey: "header.demoNotificationBudgetTitle",
-                messageKey: "header.demoNotificationBudgetMessage",
-                timeKey: "header.demoTimeFiveMinutes",
-                read: readIds.has(1),
-            },
-            {
-                id: 2,
-                titleKey: "header.demoNotificationTransactionTitle",
-                messageKey: "header.demoNotificationTransactionMessage",
-                timeKey: "header.demoTimeOneHour",
-                read: readIds.has(2),
-            },
-            {
-                id: 3,
-                titleKey: "header.demoNotificationSummaryTitle",
-                messageKey: "header.demoNotificationSummaryMessage",
-                timeKey: "header.demoTimeYesterday",
-                read: true,
-            },
-        ];
-    });
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(false);
+
+    const notifCopy = NOTIFICATION_COPY[language] || NOTIFICATION_COPY.en;
+
+    const loadNotifications = useCallback(async (forceRefresh = false) => {
+        if (!user) return;
+        setNotificationsLoading(true);
+        try {
+            const res = await getLiveNotifications({ forceRefresh });
+            const readIds = getInitialReadIds();
+            const dismissedIds = getDismissedIds();
+            const items = (res?.data || [])
+                .filter((item) => !dismissedIds.has(item.id))
+                .map((item) => ({
+                    ...item,
+                    read: readIds.has(item.id),
+                }));
+            setNotifications(items);
+        } catch {
+            // Keep existing notifications silently
+        } finally {
+            setNotificationsLoading(false);
+        }
+    }, [user]);
+
+    useEffect(() => {
+        if (!user) return undefined;
+        let cancelled = false;
+        getLiveNotifications({ forceRefresh: false })
+            .then((res) => {
+                if (cancelled) return;
+                const readIds = getInitialReadIds();
+                const dismissedIds = getDismissedIds();
+                const items = (res?.data || [])
+                    .filter((item) => !dismissedIds.has(item.id))
+                    .map((item) => ({
+                        ...item,
+                        read: readIds.has(item.id),
+                    }));
+                setNotifications(items);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [user]);
 
     const headerActionsRef = useRef(null);
     const profileTriggerRef = useRef(null);
@@ -185,27 +336,113 @@ function Header({
         }
     };
 
-    const handleMarkAsRead = (notificationId) => {
-        setNotifications((previous) => {
-            const next = previous.map((notification) =>
-                notification.id === notificationId
-                    ? { ...notification, read: true }
-                    : notification
-            );
-            saveReadIds(next);
-            return next;
-        });
+    const handleNotificationClick = (notification) => {
+        const readIds = getInitialReadIds();
+        readIds.add(notification.id);
+        saveReadIds(readIds);
+
+        setNotifications((previous) =>
+            previous.map((item) =>
+                item.id === notification.id ? { ...item, read: true } : item
+            )
+        );
+        closeDropdown();
+        if (notification.page) {
+            onNavigate?.(notification.page);
+        }
     };
 
     const handleMarkAllAsRead = () => {
-        setNotifications((previous) => {
-            const next = previous.map((notification) => ({
+        const readIds = getInitialReadIds();
+        notifications.forEach((item) => readIds.add(item.id));
+        saveReadIds(readIds);
+
+        setNotifications((previous) =>
+            previous.map((notification) => ({
                 ...notification,
                 read: true,
-            }));
-            saveReadIds(next);
-            return next;
-        });
+            }))
+        );
+    };
+
+    const handleDismissNotification = (event, notificationId) => {
+        event.stopPropagation();
+        const dismissedIds = getDismissedIds();
+        dismissedIds.add(notificationId);
+        saveDismissedIds(dismissedIds);
+        setNotifications((previous) =>
+            previous.filter((item) => item.id !== notificationId)
+        );
+    };
+
+    const handleClearAllNotifications = () => {
+        const dismissedIds = getDismissedIds();
+        notifications.forEach((item) => dismissedIds.add(item.id));
+        saveDismissedIds(dismissedIds);
+        setNotifications([]);
+    };
+
+    const renderNotificationText = (item) => {
+        const m = item.meta || {};
+        switch (item.kind) {
+            case "budget_exceeded":
+                return {
+                    title: notifCopy.budgetExceededTitle,
+                    message: notifCopy.budgetExceededMsg(m.pct),
+                    Icon: AlertTriangle,
+                };
+            case "budget_warning":
+                return {
+                    title: notifCopy.budgetWarningTitle,
+                    message: notifCopy.budgetWarningMsg(m.pct),
+                    Icon: AlertTriangle,
+                };
+            case "support_reply":
+                return {
+                    title: notifCopy.supportReplyTitle,
+                    message: `${m.subject}: ${m.reply}`,
+                    Icon: MessageSquareText,
+                };
+            case "goal_completed":
+                return {
+                    title: notifCopy.goalDoneTitle,
+                    message: notifCopy.goalDoneMsg(m.name),
+                    Icon: CheckCircle2,
+                };
+            case "goal_near":
+                return {
+                    title: notifCopy.goalNearTitle,
+                    message: notifCopy.goalNearMsg(m.name, m.pct),
+                    Icon: Target,
+                };
+            case "recurring_active":
+                return {
+                    title: notifCopy.recurringTitle,
+                    message: notifCopy.recurringMsg(m.count),
+                    Icon: Repeat,
+                };
+            case "latest_transaction": {
+                const sign = m.type === "income" ? "+" : "-";
+                const formatted = formatWithConversion(
+                    m.originalAmount,
+                    m.originalCurrency,
+                    m.amount
+                );
+                const label =
+                    m.description ||
+                    m.categoryName ||
+                    (m.type === "income"
+                        ? notifCopy.incomeLabel
+                        : notifCopy.expenseLabel);
+                return {
+                    title: notifCopy.latestTxTitle,
+                    message: `${label} (${sign}${formatted})`,
+                    Icon: ArrowLeftRight,
+                };
+            }
+            default:
+                return { title: "", message: "", Icon: Bell };
+        }
     };
 
     const handleProfileMenuKeyDown = (event) => {
@@ -387,9 +624,13 @@ function Header({
                         ref={notificationTriggerRef}
                         type="button"
                         className="notification-button"
-                        onClick={() =>
-                            toggleDropdown("notifications")
-                        }
+                        onClick={() => {
+                            const willOpen = activeDropdown !== "notifications";
+                            toggleDropdown("notifications");
+                            if (willOpen) {
+                                loadNotifications(true);
+                            }
+                        }}
                         aria-label={t("header.notifications")}
                         aria-haspopup="dialog"
                         aria-expanded={
@@ -398,6 +639,11 @@ function Header({
                         title={t("header.notifications")}
                     >
                         <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
+                        {unreadCount > 0 && (
+                            <span className="notification-badge" aria-hidden="true">
+                                {unreadCount > 9 ? "9+" : unreadCount}
+                            </span>
+                        )}
                     </button>
 
                     {activeDropdown === "notifications" && (
@@ -412,72 +658,138 @@ function Header({
                                         {t("header.notifications")}
                                     </h3>
                                     <span>
-                                        {t("header.demoLabel")}
+                                        {notifCopy.liveSubtitle}
                                     </span>
                                 </div>
 
-                                {unreadCount > 0 && (
+                                <div className="notification-header-actions">
                                     <button
                                         type="button"
-                                        className="notification-mark-all"
-                                        onClick={handleMarkAllAsRead}
+                                        className="notification-refresh-btn"
+                                        onClick={() => loadNotifications(true)}
+                                        disabled={notificationsLoading}
+                                        aria-label="Refresh notifications"
                                     >
-                                        {t("header.markAllAsRead")}
+                                        <RefreshCw
+                                            size={14}
+                                            className={notificationsLoading ? "spin" : ""}
+                                        />
                                     </button>
-                                )}
+                                    {unreadCount > 0 && (
+                                        <button
+                                            type="button"
+                                            className="notification-mark-all"
+                                            onClick={handleMarkAllAsRead}
+                                        >
+                                            {t("header.markAllAsRead")}
+                                        </button>
+                                    )}
+                                    {notifications.length > 0 && (
+                                        <button
+                                            type="button"
+                                            className="notification-clear-all"
+                                            onClick={handleClearAllNotifications}
+                                        >
+                                            {notifCopy.clearAll}
+                                        </button>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="notification-list">
-                                {notifications.length > 0 ? (
-                                    notifications.map((notification) => (
-                                        <button
-                                            type="button"
-                                            key={notification.id}
-                                            className={
-                                                notification.read
-                                                    ? "notification-item read"
-                                                    : "notification-item unread"
-                                            }
-                                            onClick={() =>
-                                                handleMarkAsRead(
-                                                    notification.id
-                                                )
-                                            }
-                                        >
-                                            <span className="notification-item-icon">
-                                                <Bell size={16} strokeWidth={1.8} aria-hidden="true" />
-                                            </span>
-
-                                            <span className="notification-item-content">
-                                                <strong>
-                                                    {t(notification.titleKey)}
-                                                </strong>
-                                                <span>
-                                                    {t(notification.messageKey)}
-                                                </span>
-                                                <small>
-                                                    {t(notification.timeKey)}
-                                                </small>
-                                            </span>
-
-                                            {!notification.read && (
+                                {notificationsLoading && notifications.length === 0 ? (
+                                    <div className="notification-empty">
+                                        <p>{notifCopy.loading}</p>
+                                    </div>
+                                ) : notifications.length > 0 ? (
+                                    notifications.map((notification) => {
+                                        const { title: nTitle, message: nMessage, Icon } =
+                                            renderNotificationText(notification);
+                                        return (
+                                            <button
+                                                type="button"
+                                                key={notification.id}
+                                                className={
+                                                    notification.read
+                                                        ? "notification-item read"
+                                                        : "notification-item unread"
+                                                }
+                                                onClick={() =>
+                                                    handleNotificationClick(
+                                                        notification
+                                                    )
+                                                }
+                                            >
                                                 <span
-                                                    className="notification-unread-dot"
-                                                    aria-label={t("header.unread")}
-                                                />
-                                            )}
-                                        </button>
-                                    ))
+                                                    className={`notification-item-icon tone-${
+                                                        notification.tone || "primary"
+                                                    }`}
+                                                >
+                                                    <Icon
+                                                        size={16}
+                                                        strokeWidth={1.9}
+                                                        aria-hidden="true"
+                                                    />
+                                                </span>
+
+                                                <span className="notification-item-content">
+                                                    <strong>{nTitle}</strong>
+                                                    <span>{nMessage}</span>
+                                                    <small>
+                                                        {formatRelativeTime(
+                                                            notification.timestamp,
+                                                            notifCopy
+                                                        )}
+                                                    </small>
+                                                </span>
+
+                                                {!notification.read && (
+                                                    <span
+                                                        className="notification-unread-dot"
+                                                        aria-label={t("header.unread")}
+                                                    />
+                                                )}
+
+                                                <span
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    className="notification-item-dismiss"
+                                                    aria-label={notifCopy.dismiss}
+                                                    title={notifCopy.dismiss}
+                                                    onClick={(e) =>
+                                                        handleDismissNotification(
+                                                            e,
+                                                            notification.id
+                                                        )
+                                                    }
+                                                    onKeyDown={(e) => {
+                                                        if (
+                                                            e.key === "Enter" ||
+                                                            e.key === " "
+                                                        ) {
+                                                            e.preventDefault();
+                                                            handleDismissNotification(
+                                                                e,
+                                                                notification.id
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    <X size={13} aria-hidden="true" />
+                                                </span>
+                                            </button>
+                                        );
+                                    })
                                 ) : (
                                     <div className="notification-empty">
-    <Bell size={28} strokeWidth={1.8} aria-hidden="true" />
-    <p>{t("header.noNotifications")}</p>
-</div>
+                                        <Bell size={28} strokeWidth={1.8} aria-hidden="true" />
+                                        <p>{notifCopy.emptyHint}</p>
+                                    </div>
                                 )}
                             </div>
 
                             <div className="notification-menu-footer">
-                                {t("header.demoFooter")}
+                                {notifCopy.liveFooter}
                             </div>
                         </section>
                     )}

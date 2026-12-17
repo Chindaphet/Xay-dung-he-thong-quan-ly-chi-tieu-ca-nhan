@@ -993,6 +993,16 @@ a {
     letter-spacing: -0.025em;
 }
 
+.summary-card-breakdown {
+    margin-top: -6px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    word-break: break-word;
+}
+
 /* Machined surface depth for cards */
 .summary-card,
 .chart-card,
@@ -1070,4 +1080,149 @@ a {
 :root[data-theme="dark"][data-palette="minimal"] .savings-add-btn:hover:not(:disabled) {
     background: #e4e4e7;
     color: #09090b;
+}
+
+/* ============================================================
+   UNIVERSAL FLUID RESPONSIVE SYSTEM (UI/UX Pro Max)
+   - Tiny phones (320px–390px) → Phones → iPad/Tablet → Desktop → UltraWide (2560px+)
+   - Fluid typography via clamp()
+   - Zero horizontal overflow & UltraWide content centering
+   ============================================================ */
+
+body {
+    font-size: clamp(13px, 0.25vw + 12.2px, 15px);
+}
+
+/* Fluid headings across all pages */
+.top-header-text h1,
+.dashboard-header h1,
+.page-header h1 {
+    font-size: clamp(17px, 1.2vw + 13px, 24px);
+    line-height: 1.25;
+}
+
+.top-header-text p,
+.dashboard-header p,
+.page-header p {
+    font-size: clamp(11.5px, 0.35vw + 10.8px, 13.5px);
+}
+
+/* Fluid KPI & financial numbers (prevent overflow on small phones & scale crisply on UltraWide) */
+.summary-card-amount,
+.analysis-card strong,
+.budget-summary-card strong,
+.goals-summary-card strong,
+.achievement-stat-head strong {
+    font-size: clamp(17px, 1.35vw + 12px, 25px);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* Ensure every card prevents horizontal overflow */
+.summary-card,
+.chart-card,
+.recent-transactions-card,
+.currency-breakdown-card,
+.currency-breakdown-item,
+.analysis-panel,
+.analysis-card,
+.budget-summary-card,
+.budget-progress-card,
+.payment-method-card,
+.category-card,
+.recurring-summary-card,
+.goals-summary-card,
+.goal-card,
+.help-guide-card {
+    min-width: 0;
+}
+
+/* UltraWide Monitor Optimization (1920px+ / 2560px+):
+   Keep content comfortably centered with balanced line lengths & card proportions */
+@media (min-width: 1720px) {
+    .dashboard-content,
+    .page-content,
+    .transactions-page,
+    .budget-content,
+    .smart-analysis-content,
+    .help-content,
+    .recurring-page,
+    .achievements-content,
+    .simulator-content {
+        width: 100%;
+        max-width: 1600px;
+        margin-inline: auto;
+    }
+}
+
+/* Tablet / iPad layout polish (768px – 1120px) */
+@media (max-width: 1120px) {
+    .help-guides-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Compact / Older Small-Screen Phones (<= 480px) */
+@media (max-width: 480px) {
+    .dashboard-content,
+    .page-content,
+    .budget-content,
+    .smart-analysis-content,
+    .help-content {
+        padding-inline: 12px;
+    }
+
+    .summary-card,
+    .chart-card,
+    .budget-summary-card,
+    .analysis-card,
+    .goals-summary-card,
+    .goal-card {
+        padding: 14px;
+        border-radius: 13px;
+    }
+
+    .help-guides-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .goals-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Extra-small legacy phones (320px – 375px, e.g. iPhone SE 1st gen) */
+@media (max-width: 375px) {
+    .dashboard-content,
+    .page-content,
+    .budget-content,
+    .smart-analysis-content,
+    .help-content {
+        padding-inline: 10px;
+    }
+
+    .summary-card-amount,
+    .analysis-card strong,
+    .budget-summary-card strong,
+    .goals-summary-card strong {
+        font-size: 16px;
+    }
+
+    .goal-quick-buttons {
+        flex-wrap: wrap;
+    }
+}
+
+/* Comfortable touch targets on phones & tablets (excluding tiny dots/inline icon triggers) */
+@media (pointer: coarse) {
+    select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    .custom-select-trigger,
+    .add-transaction-button,
+    .save-transaction-button,
+    .export-csv-button,
+    .goal-fund-btn {
+        min-height: 42px;
+    }
 }

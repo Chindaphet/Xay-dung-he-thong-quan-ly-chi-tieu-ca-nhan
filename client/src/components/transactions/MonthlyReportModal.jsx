@@ -14,7 +14,7 @@ function MonthlyReportModal({
     endDate = "",
 }) {
     const { t, language } = useLanguage();
-    const { formatCurrency, formatExactCurrency } = useCurrency();
+    const { formatCurrency, formatWithConversion } = useCurrency();
 
     useEffect(() => {
         if (!isOpen) return undefined;
@@ -184,10 +184,10 @@ function MonthlyReportModal({
                                     >
                                         <strong>{row.currency}</strong>
                                         <span className="cb-income">
-                                            +{formatExactCurrency(row.income, row.currency)}
+                                            +{formatWithConversion(row.income, row.currency)}
                                         </span>
                                         <span className="cb-expense">
-                                            -{formatExactCurrency(row.expenses, row.currency)}
+                                            -{formatWithConversion(row.expenses, row.currency)}
                                         </span>
                                     </div>
                                 ))}
@@ -262,9 +262,10 @@ function MonthlyReportModal({
                                                 : t("transactions.expense")}
                                         </td>
                                         <td className="num">
-                                            {formatExactCurrency(
+                                            {formatWithConversion(
                                                 tx.original_amount ?? tx.amount,
-                                                tx.original_currency || "VND"
+                                                tx.original_currency || "VND",
+                                                tx.amount
                                             )}
                                         </td>
                                     </tr>

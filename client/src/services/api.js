@@ -141,9 +141,13 @@ export const getDashboardOverview = async (startDate, endDate) => {
                     category_color: row.categories?.color || "#10B981",
                     category_icon: row.categories?.icon || null,
                     total_amount: 0,
+                    currency_totals: {},
                 });
             }
-            incomeCategoryMap.get(incCatId).total_amount += amt;
+            const incCatEntry = incomeCategoryMap.get(incCatId);
+            incCatEntry.total_amount += amt;
+            incCatEntry.currency_totals[origCurrency] =
+                (incCatEntry.currency_totals[origCurrency] || 0) + origAmt;
 
             const incPmKey = row.payment_method_id || "unspecified";
             if (!incomePaymentMethodMap.has(incPmKey)) {
@@ -155,11 +159,14 @@ export const getDashboardOverview = async (startDate, endDate) => {
                     payment_method_color: row.payment_methods?.color || null,
                     total_amount: 0,
                     count: 0,
+                    currency_totals: {},
                 });
             }
             const incPmEntry = incomePaymentMethodMap.get(incPmKey);
             incPmEntry.total_amount += amt;
             incPmEntry.count += 1;
+            incPmEntry.currency_totals[origCurrency] =
+                (incPmEntry.currency_totals[origCurrency] || 0) + origAmt;
         } else {
             totalExpenses += amt;
             dayEntry.expenses += amt;
@@ -172,9 +179,13 @@ export const getDashboardOverview = async (startDate, endDate) => {
                     category_color: row.categories?.color || "#64748b",
                     category_icon: row.categories?.icon || null,
                     total_amount: 0,
+                    currency_totals: {},
                 });
             }
-            categoryMap.get(catId).total_amount += amt;
+            const expCatEntry = categoryMap.get(catId);
+            expCatEntry.total_amount += amt;
+            expCatEntry.currency_totals[origCurrency] =
+                (expCatEntry.currency_totals[origCurrency] || 0) + origAmt;
 
             const pmKey = row.payment_method_id || "unspecified";
             if (!paymentMethodMap.has(pmKey)) {
@@ -186,11 +197,14 @@ export const getDashboardOverview = async (startDate, endDate) => {
                     payment_method_color: row.payment_methods?.color || null,
                     total_amount: 0,
                     count: 0,
+                    currency_totals: {},
                 });
             }
             const pmEntry = paymentMethodMap.get(pmKey);
             pmEntry.total_amount += amt;
             pmEntry.count += 1;
+            pmEntry.currency_totals[origCurrency] =
+                (pmEntry.currency_totals[origCurrency] || 0) + origAmt;
         }
     }
 
@@ -309,6 +323,12 @@ const isMissingColumnError = (error) => {
     return error?.code === "42703" || msg.includes("column") || msg.includes("schema cache");
 };
 
+const isCheckConstraintError = (error) => {
+    const code = String(error?.code || "");
+    const msg = String(error?.message || "").toLowerCase();
+    return code === "23514" || msg.includes("check constraint");
+};
+
 export const createTransaction = async (transactionData) => {
     const userId = await getAuthUserId();
     const categoryId = toUuidOrNull(
@@ -359,7 +379,7 @@ export const createTransaction = async (transactionData) => {
         .select("*")
         .single();
 
-    if (error && isMissingColumnError(error)) {
+    if (error && (isMissingColumnError(error) || isCheckConstraintError(error))) {
         ({ data, error } = await supabase
             .from("transactions")
             .insert(basePayload)
@@ -551,6 +571,29 @@ export const toggleCategory = async (categoryId, isActive) => {
 
 export const deleteCategory = async (categoryId) => {
     const userId = await getAuthUserId();
+
+    // Remove dependent records owned by this user so category deletion always succeeds cleanly
+    const { error: bcErr } = await supabase
+        .from("budget_categories")
+        .delete()
+        .eq("user_id", userId)
+        .eq("category_id", categoryId);
+    if (bcErr) throwSupabaseError(bcErr, "Failed to clean up category budgets.");
+
+    const { error: txErr } = await supabase
+        .from("transactions")
+        .delete()
+        .eq("user_id", userId)
+        .eq("category_id", categoryId);
+    if (txErr) throwSupabaseError(txErr, "Failed to clean up category transactions.");
+
+    const { error: recErr } = await supabase
+        .from("recurring_transactions")
+        .delete()
+        .eq("user_id", userId)
+        .eq("category_id", categoryId);
+    if (recErr) throwSupabaseError(recErr, "Failed to clean up recurring rules.");
+
     const { error } = await supabase
         .from("categories")
         .delete()
@@ -558,13 +601,6 @@ export const deleteCategory = async (categoryId) => {
         .eq("category_id", categoryId);
 
     if (error) {
-        if (error.code === "23503") {
-            const fkError = new Error(
-                "Cannot delete this category because it is used by existing transactions or budgets. Deactivate it instead."
-            );
-            fkError.status = 409;
-            throw fkError;
-        }
         throwSupabaseError(error, "Failed to delete category.");
     }
     return { success: true };
@@ -909,15 +945,50 @@ export const deleteCategoryBudget = async (budgetId, categoryId) => {
 // ========================================
 // RECURRING APIs
 // ========================================
-const mapRecurringRow = (row) => ({
-    ...row,
-    category_name: row.categories?.name || "",
-    category_color: row.categories?.color || null,
-    category_icon: row.categories?.icon || null,
-    payment_method_name: row.payment_methods?.name || null,
-    payment_method_type: row.payment_methods?.type || null,
-    payment_method_icon: row.payment_methods?.icon || null,
-});
+const RECURRING_CURRENCY_META_KEY = "devo-recurring-currency-meta";
+
+const readRecurringCurrencyMeta = () => {
+    try {
+        const raw = localStorage.getItem(RECURRING_CURRENCY_META_KEY);
+        return raw ? JSON.parse(raw) : {};
+    } catch {
+        return {};
+    }
+};
+
+const saveRecurringCurrencyMeta = (recurringId, originalCurrency, originalAmount) => {
+    if (!recurringId) return;
+    try {
+        const meta = readRecurringCurrencyMeta();
+        meta[recurringId] = {
+            original_currency: originalCurrency || "VND",
+            original_amount: Number(originalAmount),
+        };
+        localStorage.setItem(RECURRING_CURRENCY_META_KEY, JSON.stringify(meta));
+    } catch {
+        // Ignore storage errors
+    }
+};
+
+const mapRecurringRow = (row) => {
+    const localMeta = readRecurringCurrencyMeta()[row.recurring_id];
+    const origCurrency =
+        row.original_currency || localMeta?.original_currency || "VND";
+    const origAmount =
+        row.original_amount ??
+        (localMeta?.original_amount !== undefined ? localMeta.original_amount : row.amount);
+    return {
+        ...row,
+        original_currency: origCurrency,
+        original_amount: origAmount,
+        category_name: row.categories?.name || "",
+        category_color: row.categories?.color || null,
+        category_icon: row.categories?.icon || null,
+        payment_method_name: row.payment_methods?.name || null,
+        payment_method_type: row.payment_methods?.type || null,
+        payment_method_icon: row.payment_methods?.icon || null,
+    };
+};
 
 export const getRecurring = async () => {
     const userId = await getAuthUserId();
@@ -969,33 +1040,67 @@ export const createRecurring = async (recurringData) => {
         toDateOrNull(recurringData.start_date ?? recurringData.startDate) ||
         new Date().toISOString().slice(0, 10);
 
-    const { data, error } = await supabase
+    const basePayload = {
+        user_id: userId,
+        category_id: categoryId,
+        payment_method_id: toUuidOrNull(
+            recurringData.payment_method_id ??
+                recurringData.paymentMethodId
+        ),
+        type: recurringData.type,
+        amount: Number(recurringData.amount),
+        description: recurringData.description || null,
+        frequency: recurringData.frequency,
+        start_date: startDate,
+        end_date: toDateOrNull(
+            recurringData.end_date ?? recurringData.endDate
+        ),
+        next_due_date:
+            toDateOrNull(
+                recurringData.next_due_date ?? recurringData.nextDueDate
+            ) || startDate,
+    };
+
+    const origCurrency =
+        recurringData.original_currency ??
+        recurringData.originalCurrency ??
+        "VND";
+    const origAmount = Number(
+        recurringData.original_amount ??
+            recurringData.originalAmount ??
+            recurringData.amount
+    );
+
+    const fullPayload = {
+        ...basePayload,
+        original_currency: origCurrency,
+        original_amount: origAmount,
+    };
+
+    let { data, error } = await supabase
         .from("recurring_transactions")
-        .insert({
-            user_id: userId,
-            category_id: categoryId,
-            payment_method_id: toUuidOrNull(
-                recurringData.payment_method_id ??
-                    recurringData.paymentMethodId
-            ),
-            type: recurringData.type,
-            amount: Number(recurringData.amount),
-            description: recurringData.description || null,
-            frequency: recurringData.frequency,
-            start_date: startDate,
-            end_date: toDateOrNull(
-                recurringData.end_date ?? recurringData.endDate
-            ),
-            next_due_date:
-                toDateOrNull(
-                    recurringData.next_due_date ?? recurringData.nextDueDate
-                ) || startDate,
-        })
+        .insert(fullPayload)
         .select("*")
         .single();
 
+    if (error && isMissingColumnError(error)) {
+        ({ data, error } = await supabase
+            .from("recurring_transactions")
+            .insert(basePayload)
+            .select("*")
+            .single());
+    }
+
     if (error) throwSupabaseError(error, "Failed to create recurring item.");
-    return { success: true, data };
+    saveRecurringCurrencyMeta(data.recurring_id, origCurrency, origAmount);
+    return {
+        success: true,
+        data: {
+            ...data,
+            original_currency: data.original_currency || origCurrency,
+            original_amount: data.original_amount ?? origAmount,
+        },
+    };
 };
 
 export const updateRecurring = async (recurringId, recurringData) => {
@@ -1055,7 +1160,14 @@ export const updateRecurring = async (recurringId, recurringData) => {
         );
     }
 
-    const { data, error } = await supabase
+    const origCurrency =
+        recurringData.original_currency ?? recurringData.originalCurrency;
+    const origAmount =
+        recurringData.original_amount ?? recurringData.originalAmount;
+    if (origCurrency !== undefined) updates.original_currency = origCurrency;
+    if (origAmount !== undefined) updates.original_amount = Number(origAmount);
+
+    let { data, error } = await supabase
         .from("recurring_transactions")
         .update(updates)
         .eq("user_id", userId)
@@ -1063,7 +1175,23 @@ export const updateRecurring = async (recurringId, recurringData) => {
         .select("*")
         .single();
 
+    if (error && isMissingColumnError(error)) {
+        const fallbackUpdates = { ...updates };
+        delete fallbackUpdates.original_currency;
+        delete fallbackUpdates.original_amount;
+        ({ data, error } = await supabase
+            .from("recurring_transactions")
+            .update(fallbackUpdates)
+            .eq("user_id", userId)
+            .eq("recurring_id", recurringId)
+            .select("*")
+            .single());
+    }
+
     if (error) throwSupabaseError(error, "Failed to update recurring item.");
+    if (origCurrency !== undefined && origAmount !== undefined) {
+        saveRecurringCurrencyMeta(recurringId, origCurrency, origAmount);
+    }
     return { success: true, data };
 };
 
@@ -1107,7 +1235,7 @@ export const getSmartAnalysis = async (startDate, endDate) => {
                 supabase
                     .from("transactions")
                     .select(
-                        "type, amount, category_id, transaction_date, categories(name, color, icon)"
+                        "type, amount, original_currency, original_amount, category_id, transaction_date, categories(name, color, icon)"
                     )
                     .eq("user_id", userId)
                     .is("deleted_at", null)
@@ -1148,6 +1276,8 @@ export const getSmartAnalysis = async (startDate, endDate) => {
             totalExpenses += amt;
             monthEntry.expenses += amt;
             const catId = row.category_id;
+            const origCurr = row.original_currency || "VND";
+            const origAmt = toNum(row.original_amount ?? row.amount);
             if (!catMap.has(catId)) {
                 catMap.set(catId, {
                     category_id: catId,
@@ -1155,9 +1285,13 @@ export const getSmartAnalysis = async (startDate, endDate) => {
                     category_color: row.categories?.color || "#64748b",
                     category_icon: row.categories?.icon || null,
                     total_amount: 0,
+                    currency_totals: {},
                 });
             }
-            catMap.get(catId).total_amount += amt;
+            const catEntry = catMap.get(catId);
+            catEntry.total_amount += amt;
+            catEntry.currency_totals[origCurr] =
+                (catEntry.currency_totals[origCurr] || 0) + origAmt;
         }
     }
 
@@ -1493,6 +1627,26 @@ export const runSimulator = async (simulationData) => {
     };
 };
 
+const LEGACY_DB_CURRENCIES = ["VND", "USD", "THB"];
+
+const readLocalEnabledCurrencies = () => {
+    try {
+        const raw = localStorage.getItem("devo_enabled_currencies");
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    } catch {
+        return null;
+    }
+};
+
+const readLocalCurrency = () => {
+    try {
+        return localStorage.getItem("devo_currency") || null;
+    } catch {
+        return null;
+    }
+};
+
 // ========================================
 // SETTINGS APIs
 // ========================================
@@ -1506,7 +1660,8 @@ export const getSettings = async () => {
 
     if (error) throwSupabaseError(error, "Failed to load settings.");
 
-    if (!data) {
+    let settingsRow = data;
+    if (!settingsRow) {
         const { data: created, error: createErr } = await supabase
             .from("user_settings")
             .upsert({ user_id: userId }, { onConflict: "user_id" })
@@ -1514,10 +1669,42 @@ export const getSettings = async () => {
             .single();
         if (createErr)
             throwSupabaseError(createErr, "Failed to initialize settings.");
-        return { success: true, data: { settings: created } };
+        settingsRow = created;
     }
 
-    return { success: true, data: { settings: data } };
+    // Merge extra locally-enabled currencies if Supabase still has legacy 3-currency constraint
+    const localEnabled = readLocalEnabledCurrencies();
+    const dbEnabled = Array.isArray(settingsRow.enabled_currencies)
+        ? settingsRow.enabled_currencies
+        : [];
+    const hasExtraLocal =
+        localEnabled &&
+        localEnabled.some((code) => !LEGACY_DB_CURRENCIES.includes(code));
+
+    const mergedEnabled = hasExtraLocal
+        ? localEnabled
+        : dbEnabled.length > 0
+          ? dbEnabled
+          : localEnabled || ["VND"];
+
+    const localCurr = readLocalCurrency();
+    const mergedCurrency =
+        localCurr &&
+        !LEGACY_DB_CURRENCIES.includes(localCurr) &&
+        mergedEnabled.includes(localCurr)
+            ? localCurr
+            : settingsRow.currency;
+
+    return {
+        success: true,
+        data: {
+            settings: {
+                ...settingsRow,
+                currency: mergedCurrency,
+                enabled_currencies: mergedEnabled,
+            },
+        },
+    };
 };
 
 export const updateSettings = async (settingsData) => {
@@ -1547,17 +1734,39 @@ export const updateSettings = async (settingsData) => {
 
     if (
         error &&
-        isMissingColumnError(error) &&
-        (updates.enabled_currencies || updates.palette)
+        (isMissingColumnError(error) || isCheckConstraintError(error))
     ) {
         const fallbackUpdates = { ...updates };
-        delete fallbackUpdates.palette;
+        if (isMissingColumnError(error)) {
+            delete fallbackUpdates.palette;
+        }
+        if (isCheckConstraintError(error)) {
+            if (
+                fallbackUpdates.currency &&
+                !LEGACY_DB_CURRENCIES.includes(fallbackUpdates.currency)
+            ) {
+                fallbackUpdates.currency = "VND";
+            }
+            if (Array.isArray(fallbackUpdates.enabled_currencies)) {
+                const legacyOnly = fallbackUpdates.enabled_currencies.filter(
+                    (code) => LEGACY_DB_CURRENCIES.includes(code)
+                );
+                fallbackUpdates.enabled_currencies =
+                    legacyOnly.length > 0 ? legacyOnly : ["VND"];
+            }
+        }
+
         ({ data, error } = await supabase
             .from("user_settings")
             .upsert(fallbackUpdates, { onConflict: "user_id" })
             .select("*")
             .single());
-        if (error && isMissingColumnError(error) && fallbackUpdates.enabled_currencies) {
+
+        if (
+            error &&
+            isMissingColumnError(error) &&
+            fallbackUpdates.enabled_currencies
+        ) {
             delete fallbackUpdates.enabled_currencies;
             ({ data, error } = await supabase
                 .from("user_settings")
@@ -1568,7 +1777,17 @@ export const updateSettings = async (settingsData) => {
     }
 
     if (error) throwSupabaseError(error, "Failed to update settings.");
-    return { success: true, data: { settings: data } };
+    return {
+        success: true,
+        data: {
+            settings: {
+                ...data,
+                currency: updates.currency ?? data.currency,
+                enabled_currencies:
+                    updates.enabled_currencies ?? data.enabled_currencies,
+            },
+        },
+    };
 };
 
 export const changePassword = async (passwordData) => {
@@ -1678,23 +1897,21 @@ export const createSupportTicket = async ({ topic, subject, message }) => {
 // ========================================
 export const deletePaymentMethod = async (paymentMethodId) => {
     const userId = await getAuthUserId();
-    const { count, error: countErr } = await supabase
-        .from("transactions")
-        .select("transactions_id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("payment_method_id", paymentMethodId)
-        .is("deleted_at", null);
 
-    if (countErr) {
-        throwSupabaseError(countErr, "Failed to verify payment method usage.");
-    }
-    if ((count || 0) > 0) {
-        const err = new Error(
-            "Cannot delete a payment method that is used by existing transactions. Please deactivate it instead."
-        );
-        err.status = 409;
-        throw err;
-    }
+    // Detach payment_method_id from existing transactions and recurring rules (nullable FK)
+    const { error: txErr } = await supabase
+        .from("transactions")
+        .update({ payment_method_id: null })
+        .eq("user_id", userId)
+        .eq("payment_method_id", paymentMethodId);
+    if (txErr) throwSupabaseError(txErr, "Failed to detach payment method from transactions.");
+
+    const { error: recErr } = await supabase
+        .from("recurring_transactions")
+        .update({ payment_method_id: null })
+        .eq("user_id", userId)
+        .eq("payment_method_id", paymentMethodId);
+    if (recErr) throwSupabaseError(recErr, "Failed to detach payment method from recurring rules.");
 
     const { error } = await supabase
         .from("payment_methods")
@@ -1852,4 +2069,186 @@ export const deleteSavingsGoal = async (goalId) => {
     }
     if (error) throwSupabaseError(error, "Failed to delete savings goal.");
     return { success: true };
+};
+
+// ========================================
+// LIVE NOTIFICATIONS (Derived from real Supabase user data)
+// ========================================
+let notificationsCache = { userId: null, fetchedAt: 0, items: [] };
+const NOTIFICATIONS_TTL_MS = 45 * 1000;
+
+export const getLiveNotifications = async ({ forceRefresh = false } = {}) => {
+    const userId = await getAuthUserId();
+    if (
+        !forceRefresh &&
+        notificationsCache.userId === userId &&
+        Date.now() - notificationsCache.fetchedAt < NOTIFICATIONS_TTL_MS
+    ) {
+        return { success: true, data: notificationsCache.items };
+    }
+
+    const now = new Date();
+    const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const { startDate, endDate, budgetMonth } = getMonthRange(monthStr);
+
+    const [budgetRes, monthExpRes, goalsRes, recurringRes, latestTxRes, ticketsRes] =
+        await Promise.all([
+            supabase
+                .from("budgets")
+                .select("budget_id, total_amount")
+                .eq("user_id", userId)
+                .eq("budget_month", budgetMonth)
+                .maybeSingle()
+                .then((r) => r.data)
+                .catch(() => null),
+            supabase
+                .from("transactions")
+                .select("amount")
+                .eq("user_id", userId)
+                .eq("type", "expense")
+                .is("deleted_at", null)
+                .gte("transaction_date", startDate)
+                .lte("transaction_date", endDate)
+                .then((r) => r.data || [])
+                .catch(() => []),
+            getSavingsGoals()
+                .then((r) => r?.data || [])
+                .catch(() => []),
+            supabase
+                .from("recurring_transactions")
+                .select("recurring_id, is_active")
+                .eq("user_id", userId)
+                .eq("is_active", true)
+                .then((r) => r.data || [])
+                .catch(() => []),
+            supabase
+                .from("transactions")
+                .select(
+                    "transactions_id, type, amount, original_currency, original_amount, description, transaction_date, created_at, categories(name, icon)"
+                )
+                .eq("user_id", userId)
+                .is("deleted_at", null)
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle()
+                .then((r) => r.data)
+                .catch(() => null),
+            supabase
+                .from("support_tickets")
+                .select("ticket_id, subject, admin_reply, created_at")
+                .eq("user_id", userId)
+                .not("admin_reply", "is", null)
+                .order("created_at", { ascending: false })
+                .limit(2)
+                .then((r) => r.data || [])
+                .catch(() => []),
+        ]);
+
+    const items = [];
+
+    // 1. Monthly Budget Alert
+    if (budgetRes && Number(budgetRes.total_amount) > 0) {
+        const totalBudget = Number(budgetRes.total_amount);
+        const spent = monthExpRes.reduce((sum, row) => sum + toNum(row.amount), 0);
+        const pct = Math.round((spent / totalBudget) * 100);
+        if (pct >= 100) {
+            items.push({
+                id: `budget-exceeded-${monthStr}-${pct}`,
+                kind: "budget_exceeded",
+                tone: "danger",
+                page: "budget",
+                meta: { pct, spent, totalBudget },
+                timestamp: now.toISOString(),
+            });
+        } else if (pct >= 80) {
+            items.push({
+                id: `budget-warning-${monthStr}-${Math.floor(pct / 5) * 5}`,
+                kind: "budget_warning",
+                tone: "warning",
+                page: "budget",
+                meta: { pct, spent, totalBudget },
+                timestamp: now.toISOString(),
+            });
+        }
+    }
+
+    // 2. Support Ticket Replies from Admin
+    for (const ticket of ticketsRes || []) {
+        if (String(ticket.admin_reply || "").trim()) {
+            items.push({
+                id: `support-reply-${ticket.ticket_id}`,
+                kind: "support_reply",
+                tone: "primary",
+                page: "help",
+                meta: {
+                    subject: ticket.subject,
+                    reply: ticket.admin_reply,
+                },
+                timestamp: ticket.updated_at || ticket.created_at,
+            });
+        }
+    }
+
+    // 3. Savings Goals Milestones (>= 80% or 100%)
+    for (const goal of goalsRes || []) {
+        const target = toNum(goal.target_amount);
+        const current = toNum(goal.current_amount);
+        if (target <= 0) continue;
+        const pct = Math.round((current / target) * 100);
+        if (pct >= 100) {
+            items.push({
+                id: `goal-done-${goal.goal_id}`,
+                kind: "goal_completed",
+                tone: "success",
+                page: "savings-goals",
+                meta: { name: goal.name, pct: 100 },
+                timestamp: goal.updated_at || goal.created_at,
+            });
+        } else if (pct >= 80) {
+            items.push({
+                id: `goal-near-${goal.goal_id}-${Math.floor(pct / 10) * 10}`,
+                kind: "goal_near",
+                tone: "info",
+                page: "savings-goals",
+                meta: { name: goal.name, pct },
+                timestamp: goal.updated_at || goal.created_at,
+            });
+        }
+    }
+
+    // 4. Active Recurring Rules Summary
+    if (Array.isArray(recurringRes) && recurringRes.length > 0) {
+        items.push({
+            id: `recurring-active-${recurringRes.length}`,
+            kind: "recurring_active",
+            tone: "info",
+            page: "recurring",
+            meta: { count: recurringRes.length },
+            timestamp: now.toISOString(),
+        });
+    }
+
+    // 5. Latest Transaction Recorded
+    if (latestTxRes) {
+        items.push({
+            id: `tx-latest-${latestTxRes.transactions_id}`,
+            kind: "latest_transaction",
+            tone: latestTxRes.type === "income" ? "success" : "primary",
+            page: "transactions",
+            meta: {
+                type: latestTxRes.type,
+                amount: toNum(latestTxRes.amount),
+                originalAmount: toNum(
+                    latestTxRes.original_amount ?? latestTxRes.amount
+                ),
+                originalCurrency: latestTxRes.original_currency || "VND",
+                categoryName: latestTxRes.categories?.name || "",
+                description: latestTxRes.description || "",
+            },
+            timestamp: latestTxRes.created_at || latestTxRes.transaction_date,
+        });
+    }
+
+    notificationsCache = { userId, fetchedAt: Date.now(), items };
+    return { success: true, data: items };
 };

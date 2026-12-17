@@ -16,6 +16,8 @@ import { useTheme } from "./contexts/ThemeContext";
 import useCurrency from "./hooks/useCurrency";
 import { getSettings } from "./services/api";
 import Sidebar from "./components/layout/Sidebar";
+import GuidedTour from "./components/common/GuidedTour";
+import { TOUR_CONFIGS } from "./data/tourConfigs";
 import "./App.css";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -194,6 +196,7 @@ function App() {
     const { setCurrency, setNumberFormat, setEnabledCurrencies } = useCurrency();
     const [user, setUser] = useState(null);
     const [activePage, setActivePage] = useState("dashboard");
+    const [activeTour, setActiveTour] = useState(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
@@ -491,7 +494,20 @@ function App() {
     // Handle page navigation
     const handleNavigate = (pageId) => {
         setActivePage(pageId);
+        setActiveTour(null);
         setIsSidebarOpen(false);
+    };
+
+    // Start an interactive spotlight guided tour
+    const handleStartTour = (tourId) => {
+        const config = TOUR_CONFIGS[tourId];
+        if (!config) {
+            handleNavigate(tourId);
+            return;
+        }
+        setActivePage(config.page);
+        setIsSidebarOpen(false);
+        setActiveTour(tourId);
     };
     // Handle successful password change
     const handlePasswordChanged = async () => {
@@ -542,6 +558,7 @@ function App() {
             user,
             onLogout: handleLogout,
             onNavigate: handleNavigate,
+            onStartTour: handleStartTour,
             isSidebarOpen,
             onToggleSidebar: handleToggleSidebar,
             onPasswordChanged: handlePasswordChanged,
@@ -611,6 +628,14 @@ function App() {
                 >
                     {currentPage}
                 </Suspense>
+
+                {activeTour && (
+                    <GuidedTour
+                        key={activeTour}
+                        tourId={activeTour}
+                        onClose={() => setActiveTour(null)}
+                    />
+                )}
             </>
         );
     }

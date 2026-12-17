@@ -4,6 +4,7 @@ import {
     FileText,
     Plus,
     Pencil,
+    Repeat,
     Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -49,7 +50,7 @@ function Transactions({
         enabledCurrencies,
         convertToVnd,
         getRateToVnd,
-        formatExactCurrency,
+        formatWithConversion,
     } = useCurrency();
     // State
     const [transactions, setTransactions] = useState([]);
@@ -175,6 +176,22 @@ function Transactions({
     const handleRetry = () => {
         setRetryCount((count) => count + 1);
     };
+
+    useEffect(() => {
+        const handleTourAction = (event) => {
+            const action = event.detail?.action;
+            if (action === "tx:open-form") {
+                setEditingTransactionId(null);
+                setFormError("");
+                setShowForm(true);
+            } else if (action === "tx:close-form" || action === "tour:cleanup") {
+                setShowForm(false);
+            }
+        };
+        window.addEventListener("devo-tour-action", handleTourAction);
+        return () =>
+            window.removeEventListener("devo-tour-action", handleTourAction);
+    }, []);
 
     // Open Add Transaction Form
     const handleOpenForm = () => {
@@ -451,13 +468,16 @@ const handleCancelDelete = () => {
 
                     {!loading && !error && (
                         <>
-                            <SummaryCards
-                                summary={{
-                                    total_income: totalIncome,
-                                    total_expenses: totalExpenses,
-                                    net_balance: netBalance,
-                                }}
-                            />
+                            <div data-tour="tx-summary">
+                                <SummaryCards
+                                    summary={{
+                                        total_income: totalIncome,
+                                        total_expenses: totalExpenses,
+                                        net_balance: netBalance,
+                                    }}
+                                    currencyBreakdown={currencyBreakdown}
+                                />
+                            </div>
 
                             <CurrencyBreakdown breakdown={currencyBreakdown} />
 
@@ -467,35 +487,41 @@ const handleCancelDelete = () => {
                                     <h2>{t("transactions.allTransactions")}</h2>
 
                                     <div className="transactions-header-actions">
-                                        <button
-                                            type="button"
-                                            className="export-csv-button"
-                                            disabled={filteredTransactions.length === 0}
-                                            onClick={() => setShowReportModal(true)}
+                                        <div
+                                            data-tour="tx-export"
+                                            style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
                                         >
-                                            <FileText size={16} strokeWidth={2} />
-                                            {t("transactions.printReport")}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="export-csv-button"
+                                                disabled={filteredTransactions.length === 0}
+                                                onClick={() => setShowReportModal(true)}
+                                            >
+                                                <FileText size={16} strokeWidth={2} />
+                                                {t("transactions.printReport")}
+                                            </button>
 
-                                        <button
-                                            type="button"
-                                            className="export-csv-button"
-                                            disabled={filteredTransactions.length === 0}
-                                            onClick={() =>
-                                                exportTransactionsToCsv({
-                                                    transactions: filteredTransactions,
-                                                    categories,
-                                                    paymentMethods,
-                                                })
-                                            }
-                                        >
-                                            <Download size={16} strokeWidth={2} />
-                                            {t("transactions.exportCsv")}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="export-csv-button"
+                                                disabled={filteredTransactions.length === 0}
+                                                onClick={() =>
+                                                    exportTransactionsToCsv({
+                                                        transactions: filteredTransactions,
+                                                        categories,
+                                                        paymentMethods,
+                                                    })
+                                                }
+                                            >
+                                                <Download size={16} strokeWidth={2} />
+                                                {t("transactions.exportCsv")}
+                                            </button>
+                                        </div>
 
                                         <button
                                             type="button"
                                             className="add-transaction-button"
+                                            data-tour="tx-add-btn"
                                             onClick={handleOpenForm}
                                         >
                                             <Plus size={18} strokeWidth={2} />{t("transactions.addTransaction")}
@@ -531,7 +557,7 @@ const handleCancelDelete = () => {
                                             onSubmit={handleSubmit}
                                         >
                                             {/* Transaction Type - Row 1, Column 1 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-type">
                                                 <label htmlFor="transaction-type">
                                                     {t("transactions.transactionType")}
                                                 </label>
@@ -558,7 +584,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Category - Row 2, Column 1 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-category">
                                                 <label htmlFor="transaction-category">
                                                     {t("transactions.category")}
 
@@ -598,7 +624,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Payment Method - Row 1, Column 2 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-payment">
                                                 <label htmlFor="transaction-payment-method">
                                                     {t("transactions.selectPaymentMethod")}
                                                 </label>
@@ -647,7 +673,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Amount - Row 2, Column 2 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-amount">
                                                 <label htmlFor="transaction-amount">
                                                     {t("transactions.amount")}
                                                     {enabledCurrencies.length <= 1
@@ -694,7 +720,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Date - Row 3, Column 1 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-date">
                                                 <label htmlFor="transaction-date">
                                                     {t("transactions.date")}
                                                 </label>
@@ -713,7 +739,7 @@ const handleCancelDelete = () => {
                                             </div>
 
                                             {/* Description - Row 3, Column 2 */}
-                                            <div className="form-group">
+                                            <div className="form-group" data-tour="tx-form-desc">
                                                 <label htmlFor="transaction-description">
                                                     {t("transactions.description")}
                                                 </label>
@@ -746,6 +772,7 @@ const handleCancelDelete = () => {
                                                 <button
                                                     type="submit"
                                                     className="save-transaction-button"
+                                                    data-tour="tx-form-save"
                                                 >
                                                     {editingTransactionId
                                                         ? t("transactions.updateTransaction")
@@ -756,6 +783,7 @@ const handleCancelDelete = () => {
                                     </div>
                                 )}
 
+                                <div data-tour="tx-filters">
                                 {/* Quick Date Filter Chips */}
                                 <div className="transaction-quick-ranges">
                                     {[
@@ -869,6 +897,7 @@ const handleCancelDelete = () => {
                                         ))}
                                     </CustomSelect>
                                 </div>
+                                </div>
 
                                 {/* Transactions Table */}
                                 <div className="transactions-table-container">
@@ -921,10 +950,13 @@ const handleCancelDelete = () => {
                                                         <tr key={transaction.transactions_id}>
                                                             <td className="transaction-actions" data-label={t("common.actions")}>
                                                                 {transaction.recurring_id ? (
-                                                                    <span>-</span>
-                                                                ) : (    
-                                                                    <>
-                                                                        <button 
+                                                                    <span className="transaction-recurring-badge">
+                                                                        <Repeat size={13} strokeWidth={2} aria-hidden="true" />
+                                                                        {t("transactions.recurringBadge")}
+                                                                    </span>
+                                                                ) : (
+                                                                    <div className="transaction-actions-group">
+                                                                        <button
                                                                             type="button"
                                                                             className="transaction-icon-button edit-icon-button"
                                                                             onClick={() => handleEditTransaction(transaction)}
@@ -934,13 +966,13 @@ const handleCancelDelete = () => {
                                                                         </button>
                                                                         <button
                                                                             type="button"
-                                                                         className="transaction-icon-button delete-icon-button"
+                                                                            className="transaction-icon-button delete-icon-button"
                                                                             onClick={() => handleDeleteTransaction(transaction)}
                                                                             title={t("transactions.delete")}
                                                                             aria-label={t("transactions.delete")}>
                                                                                 <Trash2 size={16} strokeWidth={2} />
                                                                         </button>
-                                                                    </>
+                                                                    </div>
                                                                 )}
                                                             </td>
                                                             <td data-label={t("transactions.date")}>{new Date(transaction.transaction_date).toLocaleDateString("en-GB")}</td>
@@ -963,9 +995,10 @@ const handleCancelDelete = () => {
                                                                     : t("transactions.expense")}
                                                             </td>
                                                             <td data-label={t("transactions.amount")}>
-                                                                {formatExactCurrency(
+                                                                {formatWithConversion(
                                                                     transaction.original_amount ?? transaction.amount,
-                                                                    transaction.original_currency || "VND"
+                                                                    transaction.original_currency || "VND",
+                                                                    transaction.amount
                                                                 )}
                                                             </td>
                                                         </tr>

@@ -23,7 +23,7 @@ const formatDate = (date, language) => {
 
 function RecentTransactions({ data = [] }) {
     const { t, language } = useLanguage();
-    const { formatExactCurrency } = useCurrency();
+    const { formatWithConversion } = useCurrency();
     return (
         <section className="recent-transactions-card">
             <div className="recent-transactions-header">
@@ -101,9 +101,10 @@ function RecentTransactions({ data = [] }) {
                                                 
                                             }`}>
                                             {isIncome ? "+" : "-"}
-                                            {formatExactCurrency(
+                                            {formatWithConversion(
                                                 transaction.original_amount ?? transaction.amount,
-                                                transaction.original_currency || "VND"
+                                                transaction.original_currency || "VND",
+                                                transaction.amount
                                             )}
                                         </td>
                                     </tr>

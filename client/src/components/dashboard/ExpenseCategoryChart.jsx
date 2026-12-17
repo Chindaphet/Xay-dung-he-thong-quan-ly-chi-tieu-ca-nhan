@@ -42,7 +42,19 @@ function ExpenseCategoryChart({
     incomePaymentData = [],
 }) {
     const { t } = useLanguage();
-    const { currency, formatCurrency, formatNumber } = useCurrency();
+    const { currency, formatCurrency, formatExactCurrency, formatNumber } = useCurrency();
+
+    const formatBreakdownSuffix = (currencyTotals) => {
+        if (!currencyTotals || typeof currencyTotals !== "object") return "";
+        const entries = Object.entries(currencyTotals).filter(
+            ([, val]) => Number(val) > 0
+        );
+        const hasForeign = entries.some(([code]) => code !== currency);
+        if (!hasForeign) return "";
+        return ` (${entries
+            .map(([code, val]) => formatExactCurrency(val, code))
+            .join(" + ")})`;
+    };
     const { theme, palette } = useTheme();
     const [txType, setTxType] = useState("expense");
     const [groupBy, setGroupBy] = useState("category");
@@ -73,6 +85,7 @@ function ExpenseCategoryChart({
                   item.payment_method_color ||
                   chartColors[index % chartColors.length],
               total_amount: Number(item.total_amount || 0),
+              currency_totals: item.currency_totals || null,
           }))
         : sourceCategoryData.map((item, index) => ({
               id: item.category_id || index,
@@ -88,6 +101,7 @@ function ExpenseCategoryChart({
                   chartColors
               ),
               total_amount: Number(item.total_amount || 0),
+              currency_totals: item.currency_totals || null,
           }));
 
     const totalExpenses = activeItems.reduce(
@@ -127,12 +141,14 @@ function ExpenseCategoryChart({
                 callbacks: {
                     label: (context) => {
                         const value = context.parsed;
+                        const item = activeItems[context.dataIndex];
+                        const suffix = formatBreakdownSuffix(item?.currency_totals);
 
                         const percentage = totalExpenses > 0
                             ? ((value / totalExpenses) * 100).toFixed(1)
                             : "0.0";
 
-                        return `${context.label}: ${formatCurrency(value)} (${percentage}%)`;
+                        return `${context.label}: ${formatCurrency(value)}${suffix} (${percentage}%)`;
                     },
                 },
             },
@@ -246,7 +262,10 @@ function ExpenseCategoryChart({
                                         )}
                                     </div>
                                     <div className="category-detail-values">
-                                        <strong>{formatCurrency(amount)}</strong>
+                                        <strong>
+                                            {formatCurrency(amount)}
+                                            {formatBreakdownSuffix(item.currency_totals)}
+                                        </strong>
                                         <span>{percentage.toFixed(1)}%</span>
                                     </div>
                                 </div>

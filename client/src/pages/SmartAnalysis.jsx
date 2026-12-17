@@ -63,7 +63,19 @@ function SmartAnalysis({
     onLogout,
 }) {
     const { t } = useLanguage();
-    const { currency, numberFormat, convertFromVnd, formatCurrency } = useCurrency();
+    const { currency, numberFormat, convertFromVnd, formatCurrency, formatExactCurrency } = useCurrency();
+
+    const formatBreakdownSuffix = (currencyTotals) => {
+        if (!currencyTotals || typeof currencyTotals !== "object") return "";
+        const entries = Object.entries(currencyTotals).filter(
+            ([, val]) => Number(val) > 0
+        );
+        const hasForeign = entries.some(([code]) => code !== currency);
+        if (!hasForeign) return "";
+        return ` (${entries
+            .map(([code, val]) => formatExactCurrency(val, code))
+            .join(" + ")})`;
+    };
 
     const [startDate, setStartDate] = useState(getMonthStart);
     const [endDate, setEndDate] = useState(getLocalDate);
@@ -198,7 +210,7 @@ function SmartAnalysis({
                 <div className="smart-analysis-content">
 
                     {/* Date Filter */}
-                    <section className="smart-analysis-filter">
+                    <section className="smart-analysis-filter" data-tour="analysis-period">
                         <div>
                             <h2>
                                 {t("smartAnalysis.overview")}
@@ -268,7 +280,7 @@ function SmartAnalysis({
                         <div className="smart-analysis-sections">
 
                             {/* Summary */}
-                            <section className="analysis-section">
+                            <section className="analysis-section" data-tour="analysis-kpis">
                                 <h2>
                                     {t("smartAnalysis.financialSummary")}
                                 </h2>
@@ -564,7 +576,7 @@ function SmartAnalysis({
     </div>
 </section>
                             {/* Category Analysis */}
-                            <section className="analysis-section">
+                            <section className="analysis-section" data-tour="analysis-insights">
                                 <h2>
                                     {t("smartAnalysis.categoryAnalysis")}
                                 </h2>
@@ -594,6 +606,9 @@ function SmartAnalysis({
                                                             <span>
                                                                 {formatCurrency(
                                                                     category.total_amount
+                                                                )}
+                                                                {formatBreakdownSuffix(
+                                                                    category.currency_totals
                                                                 )}
                                                             </span>
                                                         </div>

@@ -92,6 +92,25 @@ function Budget({
     const [deletingCategoryBudgetId, setDeletingCategoryBudgetId] = useState("");
     const [pendingDeleteCategoryId, setPendingDeleteCategoryId] = useState("");
 
+    useEffect(() => {
+        const handleTourAction = (event) => {
+            const action = event.detail?.action;
+            if (action === "budget:open-cat-form") {
+                setCategoryBudgetError("");
+                setIsAddingCategoryBudget(true);
+            } else if (
+                action === "budget:close-cat-form" ||
+                action === "tour:cleanup"
+            ) {
+                setIsAddingCategoryBudget(false);
+                setIsEditingBudget(false);
+            }
+        };
+        window.addEventListener("devo-tour-action", handleTourAction);
+        return () =>
+            window.removeEventListener("devo-tour-action", handleTourAction);
+    }, []);
+
     const formatMoney = (value) => formatCurrency(value);
     const formatMonth = (month) => {
         if (!month) return "";
@@ -363,7 +382,7 @@ function Budget({
                             <p>{formatMonth(selectedMonth)}</p>
                         </div>
 
-                        <div className="budget-month-picker">
+                        <div className="budget-month-picker" data-tour="budget-month">
                         <label>{t("budget.selectMonth")}</label>
 
                         <div className="budget-month-controls">
@@ -458,7 +477,7 @@ function Budget({
                             </button>
                         </div>
                     ) : !budget ? (
-    <div className="budget-empty">
+    <div className="budget-empty" data-tour="budget-total">
         <h3>{t("budget.noBudget")}</h3>
         <p>{t("budget.subtitle")}</p>
 
@@ -504,7 +523,7 @@ function Budget({
     </div>
                     ) : (
                         <>
-                            <section className="budget-summary-grid">
+                            <section className="budget-summary-grid" data-tour="budget-total">
                                 <article className="budget-summary-card">
                                 <div className="budget-summary-header">
                                     <span>{t("budget.totalBudget")}</span>
@@ -597,6 +616,7 @@ function Budget({
         <button
             type="button"
             className="budget-add-category-button"
+            data-tour="budget-add-cat-btn"
             onClick={() => {
                 setCategoryBudgetError("");
                 setIsAddingCategoryBudget(true);
@@ -623,7 +643,7 @@ function Budget({
                                 </div>
                             </section>
 
-                            <section className="budget-category-section">
+                            <section className="budget-category-section" data-tour="budget-categories">
                                 <div className="budget-section-heading">
                                     <div>
                                         <h3>{t("budget.categoryBudgets")}</h3>
@@ -635,6 +655,7 @@ function Budget({
                                 <form
                                     ref={categoryAddFormRef}
                                     className="budget-category-form"
+                                    data-tour="budget-cat-form"
                                     onSubmit={handleCreateCategoryBudget}
                                 >
                                     <div className="budget-form-group">

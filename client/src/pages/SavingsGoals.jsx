@@ -59,6 +59,7 @@ function SavingsGoals({
         convertToVnd,
         formatCurrency,
         formatExactCurrency,
+        formatWithConversion,
     } = useCurrency();
 
     const [goals, setGoals] = useState([]);
@@ -138,6 +139,24 @@ function SavingsGoals({
         setEditingGoalId(null);
         setShowForm(false);
     };
+
+    useEffect(() => {
+        const handleTourAction = (event) => {
+            const action = event.detail?.action;
+            if (action === "goals:open-form") {
+                setEditingGoalId(null);
+                setShowForm(true);
+            } else if (
+                action === "goals:close-form" ||
+                action === "tour:cleanup"
+            ) {
+                setShowForm(false);
+            }
+        };
+        window.addEventListener("devo-tour-action", handleTourAction);
+        return () =>
+            window.removeEventListener("devo-tour-action", handleTourAction);
+    }, []);
 
     const handleSubmit = async (event) => {
         event.preventDefault();
@@ -255,7 +274,7 @@ function SavingsGoals({
                     )}
 
                     {/* Summary KPIs */}
-                    <section className="goals-summary-grid">
+                    <section className="goals-summary-grid" data-tour="goals-summary">
                         <article className="goals-summary-card">
                             <span>{t("savingsGoals.totalSaved")}</span>
                             <strong className="cb-income">
@@ -281,6 +300,7 @@ function SavingsGoals({
                         <button
                             type="button"
                             className="add-transaction-button"
+                            data-tour="goals-add-btn"
                             onClick={() => {
                                 resetForm();
                                 setShowForm(true);
@@ -299,7 +319,7 @@ function SavingsGoals({
                                     : t("savingsGoals.addGoal")}
                             </h3>
                             <div className="goals-form-grid">
-                                <div className="form-group">
+                                <div className="form-group" data-tour="goals-form-name">
                                     <label htmlFor="goal-name">
                                         {t("savingsGoals.goalName")}
                                     </label>
@@ -316,7 +336,7 @@ function SavingsGoals({
                                     />
                                 </div>
 
-                                <div className="form-group">
+                                <div className="form-group" data-tour="goals-form-target">
                                     <label htmlFor="goal-target">
                                         {t("savingsGoals.targetAmount")}
                                     </label>
@@ -376,7 +396,7 @@ function SavingsGoals({
                                     />
                                 </div>
 
-                                <div className="form-group">
+                                <div className="form-group" data-tour="goals-form-date">
                                     <label htmlFor="goal-date">
                                         {t("savingsGoals.targetDate")}
                                     </label>
@@ -393,7 +413,7 @@ function SavingsGoals({
                                 </div>
                             </div>
 
-                            <div className="form-group goal-emoji-field">
+                            <div className="form-group goal-emoji-field" data-tour="goals-form-icon">
                                 <label htmlFor="goal-icon">
                                     {t("paymentMethods.iconOptional")}
                                 </label>
@@ -459,6 +479,7 @@ function SavingsGoals({
                                 <button
                                     type="submit"
                                     className="save-transaction-button"
+                                    data-tour="goals-form-save"
                                     disabled={saving}
                                 >
                                     {t("savingsGoals.saveGoal")}
@@ -549,13 +570,22 @@ function SavingsGoals({
                                             </div>
                                         </div>
 
-                                        <div className="goal-progress-row">
-                                            <strong>
-                                                {formatExactCurrency(current, code)}
-                                            </strong>
-                                            <span>
-                                                / {formatExactCurrency(target, code)}
-                                            </span>
+                                        <div className="goal-progress-amounts">
+                                            <div className="goal-progress-row">
+                                                <strong className="goal-current-amt">
+                                                    {formatExactCurrency(current, code)}
+                                                </strong>
+                                                <span className="goal-amount-sep">/</span>
+                                                <strong className="goal-target-amt">
+                                                    {formatExactCurrency(target, code)}
+                                                </strong>
+                                            </div>
+                                            {code !== activeDisplayCurrency && (
+                                                <div className="goal-converted-sub">
+                                                    ({formatCurrency(convertToVnd(current, code))} /{" "}
+                                                    {formatCurrency(convertToVnd(target, code))})
+                                                </div>
+                                            )}
                                         </div>
 
                                         <div className="goal-progress-track">
@@ -574,7 +604,7 @@ function SavingsGoals({
                                             {!isDone && (
                                                 <span className="goal-remaining">
                                                     {t("savingsGoals.remaining")}:{" "}
-                                                    {formatExactCurrency(remaining, code)}
+                                                    {formatWithConversion(remaining, code)}
                                                 </span>
                                             )}
                                         </div>
@@ -583,7 +613,7 @@ function SavingsGoals({
                                             <p className="goal-pace-hint">
                                                 {t("savingsGoals.paceHint")}{" "}
                                                 <strong>
-                                                    {formatExactCurrency(
+                                                    {formatWithConversion(
                                                         monthlyNeeded,
                                                         code
                                                     )}

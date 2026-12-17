@@ -6,28 +6,32 @@
 
 .goals-summary-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
     gap: 14px;
 }
 
 .goals-summary-card {
-    padding: 18px 20px;
+    padding: clamp(14px, 2vw, 18px) clamp(14px, 2.2vw, 20px);
     border-radius: 14px;
     background: var(--surface);
     border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .goals-summary-card span {
-    font-size: 13px;
+    font-size: clamp(12px, 1.1vw, 13px);
     color: var(--text-secondary);
 }
 
 .goals-summary-card strong {
-    font-size: 22px;
+    font-size: clamp(16px, 1.8vw, 22px);
+    line-height: 1.25;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 .goals-toolbar {
@@ -104,18 +108,21 @@
 
 .goals-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
     gap: 16px;
 }
 
 .goal-card {
-    padding: 20px;
+    container-type: inline-size;
+    padding: clamp(15px, 2.2vw, 20px);
     border-radius: 16px;
     background: var(--surface);
     border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .goal-card.completed {
@@ -169,20 +176,46 @@
     gap: 6px;
 }
 
+.goal-progress-amounts {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
 .goal-progress-row {
     display: flex;
+    flex-wrap: nowrap;
     align-items: baseline;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
     font-variant-numeric: tabular-nums;
 }
 
-.goal-progress-row strong {
-    font-size: 20px;
+.goal-progress-row .goal-current-amt,
+.goal-progress-row .goal-target-amt {
+    color: var(--text-primary);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-size: clamp(11.5px, 4.15cqi, 17px);
 }
 
-.goal-progress-row span {
-    font-size: 13px;
+.goal-progress-row .goal-amount-sep {
+    font-size: clamp(11px, 3.6cqi, 14px);
+    font-weight: 600;
     color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.goal-converted-sub {
+    font-size: clamp(11px, 3.1cqi, 12.5px);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 .goal-progress-track {
@@ -205,10 +238,17 @@
 
 .goal-meta-row {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
+    gap: 4px 10px;
     font-size: 12.5px;
+    line-height: 1.45;
     color: var(--text-secondary);
+}
+
+.goal-remaining {
+    overflow-wrap: anywhere;
 }
 
 .goal-pct {
@@ -226,7 +266,9 @@
     border-radius: 8px;
     background: var(--surface-muted);
     font-size: 12px;
+    line-height: 1.45;
     color: var(--text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .goal-quick-buttons {

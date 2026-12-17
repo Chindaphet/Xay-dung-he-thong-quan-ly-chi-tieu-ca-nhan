@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.user_settings (
     number_format character varying(20) DEFAULT 'vi-VN' NOT NULL,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    CONSTRAINT ck_user_settings_currency CHECK (currency IN ('VND', 'USD', 'THB')),
+    CONSTRAINT ck_user_settings_currency CHECK (currency ~ '^[A-Z]{3}$'),
     CONSTRAINT ck_user_settings_number_format CHECK (number_format IN ('vi-VN', 'en-US')),
     CONSTRAINT ck_user_settings_theme CHECK (theme IN ('light', 'dark', 'system'))
 );
@@ -658,19 +658,19 @@ ALTER TABLE public.user_settings
 ALTER TABLE public.user_settings
     ADD COLUMN IF NOT EXISTS palette character varying(20) NOT NULL DEFAULT 'violet';
 
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'ck_user_settings_enabled_currencies'
-    ) THEN
-        ALTER TABLE public.user_settings
-            ADD CONSTRAINT ck_user_settings_enabled_currencies
-            CHECK (
-                cardinality(enabled_currencies) >= 1
-                AND enabled_currencies <@ ARRAY['VND', 'USD', 'THB']::text[]
-            );
-    END IF;
-END $$;
+ALTER TABLE public.recurring_transactions
+    ADD COLUMN IF NOT EXISTS original_currency character varying(10) NOT NULL DEFAULT 'VND',
+    ADD COLUMN IF NOT EXISTS original_amount numeric(15,2);
+
+ALTER TABLE public.user_settings
+    DROP CONSTRAINT IF EXISTS ck_user_settings_currency,
+    DROP CONSTRAINT IF EXISTS ck_user_settings_enabled_currencies;
+
+ALTER TABLE public.user_settings
+    ADD CONSTRAINT ck_user_settings_currency
+        CHECK (currency ~ '^[A-Z]{3}$'),
+    ADD CONSTRAINT ck_user_settings_enabled_currencies
+        CHECK (cardinality(enabled_currencies) >= 1);
 
 ALTER TABLE public.transactions
     ADD COLUMN IF NOT EXISTS original_currency character varying(10) NOT NULL DEFAULT 'VND';
@@ -687,13 +687,11 @@ WHERE original_amount IS NULL;
 
 DO $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint WHERE conname = 'ck_transactions_original_currency'
-    ) THEN
-        ALTER TABLE public.transactions
-            ADD CONSTRAINT ck_transactions_original_currency
-            CHECK (original_currency IN ('VND', 'USD', 'THB'));
-    END IF;
+    ALTER TABLE public.transactions
+        DROP CONSTRAINT IF EXISTS ck_transactions_original_currency;
+    ALTER TABLE public.transactions
+        ADD CONSTRAINT ck_transactions_original_currency
+        CHECK (original_currency ~ '^[A-Z]{3}$');
 
     IF NOT EXISTS (
         SELECT 1 FROM pg_constraint WHERE conname = 'ck_transactions_original_amount'
@@ -730,7 +728,7 @@ CREATE TABLE IF NOT EXISTS public.savings_goals (
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT ck_savings_goals_target CHECK (target_amount > 0),
     CONSTRAINT ck_savings_goals_current CHECK (current_amount >= 0),
-    CONSTRAINT ck_savings_goals_currency CHECK (currency IN ('VND', 'USD', 'THB'))
+    CONSTRAINT ck_savings_goals_currency CHECK (currency ~ '^[A-Z]{3}$')
 );
 
 CREATE INDEX IF NOT EXISTS idx_savings_goals_user ON public.savings_goals (user_id, created_at DESC);

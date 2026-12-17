@@ -1,12 +1,19 @@
 
-import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RefreshCw, Search, ChevronDown, Check, Plus, X } from "lucide-react";
 import useLanguage from "../hooks/useLanguage";
 import useCurrency from "../hooks/useCurrency";
 import Header from "../components/layout/Header";
 import CustomSelect from "../components/common/CustomSelect";
 import supportedLanguages from "../locales/languages";
 import { useTheme } from "../contexts/ThemeContext";
+import {
+    CURRENCY_CATALOG,
+    FALLBACK_RATES,
+    PRIMARY_CURRENCIES,
+    getCurrencyLabel,
+    getCurrencyName,
+} from "../services/exchangeRates";
 import {
     getSettings,
     updateSettings,
@@ -63,6 +70,70 @@ function Settings({
     const [changingPassword, setChangingPassword] = useState(false);
     const [passwordError, setPasswordError] = useState("");
     const [passwordSuccess, setPasswordSuccess] = useState("");
+
+    const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
+    const [currencySearch, setCurrencySearch] = useState("");
+    const currencyPickerRef = useRef(null);
+    const currencySearchInputRef = useRef(null);
+
+    useEffect(() => {
+        if (!currencyPickerOpen) return;
+        const focusTimer = setTimeout(() => {
+            currencySearchInputRef.current?.focus();
+        }, 40);
+
+        const handleOutsideClick = (event) => {
+            if (
+                currencyPickerRef.current &&
+                !currencyPickerRef.current.contains(event.target)
+            ) {
+                setCurrencyPickerOpen(false);
+            }
+        };
+        const handleEscape = (event) => {
+            if (event.key === "Escape") {
+                setCurrencyPickerOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleOutsideClick);
+        document.addEventListener("keydown", handleEscape);
+        return () => {
+            clearTimeout(focusTimer);
+            document.removeEventListener("mousedown", handleOutsideClick);
+            document.removeEventListener("keydown", handleEscape);
+        };
+    }, [currencyPickerOpen]);
+
+    const extraCurrencyOptions = useMemo(() => {
+        const keyword = currencySearch.trim().toLowerCase();
+        return CURRENCY_CATALOG.filter((item) => {
+            if (PRIMARY_CURRENCIES.includes(item.code)) return false;
+            if (!keyword) return true;
+            return (
+                item.code.toLowerCase().includes(keyword) ||
+                item.name.toLowerCase().includes(keyword) ||
+                item.nameVi.toLowerCase().includes(keyword) ||
+                item.nameTh.toLowerCase().includes(keyword) ||
+                item.symbol.toLowerCase().includes(keyword)
+            );
+        });
+    }, [currencySearch]);
+
+    const visibleCurrencyChips = useMemo(() => {
+        const enabled = formData.enabledCurrencies || ["VND"];
+        const extraEnabled = enabled.filter(
+            (code) => !PRIMARY_CURRENCIES.includes(code)
+        );
+        return [...PRIMARY_CURRENCIES, ...extraEnabled];
+    }, [formData.enabledCurrencies]);
+
+    const rateDisplayCurrencies = useMemo(() => {
+        const enabledNonVnd = (formData.enabledCurrencies || []).filter(
+            (code) => code !== "VND"
+        );
+        return enabledNonVnd.length > 0 ? enabledNonVnd : ["USD", "THB"];
+    }, [formData.enabledCurrencies]);
     const [showPasswordForm, setShowPasswordForm] = useState(false);
 
     // Keep save requests in order to prevent older values
@@ -487,40 +558,201 @@ function Settings({
                                     {t("settings.activeCurrenciesHint")}
                                 </p>
                                 <div className="settings-currency-toggles">
-                                    {[
-                                        { code: "VND", label: "VND (₫)" },
-                                        { code: "USD", label: "USD ($)" },
-                                        { code: "THB", label: "THB (฿)" },
-                                    ].map((item) => {
+                                    {visibleCurrencyChips.map((code) => {
                                         const active = (
                                             formData.enabledCurrencies || ["VND"]
-                                        ).includes(item.code);
+                                        ).includes(code);
                                         const isLastActive =
                                             active &&
                                             (formData.enabledCurrencies || ["VND"])
                                                 .length <= 1;
                                         return (
                                             <button
-                                                key={item.code}
+                                                key={code}
                                                 type="button"
                                                 className={`settings-currency-chip ${
                                                     active ? "active" : ""
                                                 }`}
                                                 onClick={() =>
                                                     handleToggleEnabledCurrency(
-                                                        item.code
+                                                        code
                                                     )
                                                 }
                                                 disabled={isLastActive}
                                                 aria-pressed={active}
+                                                title={getCurrencyName(code, language)}
                                             >
-                                                <span>{item.label}</span>
+                                                <span>{getCurrencyLabel(code)}</span>
                                                 <span className="settings-currency-status">
                                                     {active ? "✓" : "+"}
                                                 </span>
                                             </button>
                                         );
                                     })}
+
+                                    <div
+                                        className="settings-currency-more-wrapper"
+                                        ref={currencyPickerRef}
+                                    >
+                                        <button
+                                            type="button"
+                                            className={`settings-currency-chip settings-currency-more-btn ${
+                                                currencyPickerOpen ? "open" : ""
+                                            }`}
+                                            onClick={() =>
+                                                setCurrencyPickerOpen(
+                                                    (prev) => !prev
+                                                )
+                                            }
+                                            aria-expanded={currencyPickerOpen}
+                                            aria-haspopup="listbox"
+                                        >
+                                            <Plus size={14} aria-hidden="true" />
+                                            <span>
+                                                {t(
+                                                    "settings.moreCurrencies",
+                                                    "More"
+                                                )}
+                                            </span>
+                                            <ChevronDown
+                                                size={14}
+                                                className={`settings-currency-more-chevron ${
+                                                    currencyPickerOpen
+                                                        ? "rotated"
+                                                        : ""
+                                                }`}
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+
+                                        {currencyPickerOpen && (
+                                            <div
+                                                className="settings-currency-picker-menu"
+                                                role="listbox"
+                                                aria-label={t(
+                                                    "settings.moreCurrencies",
+                                                    "More currencies"
+                                                )}
+                                            >
+                                                <div className="settings-currency-search-box">
+                                                    <Search
+                                                        size={14}
+                                                        aria-hidden="true"
+                                                    />
+                                                    <input
+                                                        ref={
+                                                            currencySearchInputRef
+                                                        }
+                                                        type="text"
+                                                        value={currencySearch}
+                                                        onChange={(e) =>
+                                                            setCurrencySearch(
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                        placeholder={t(
+                                                            "settings.searchCurrencyPlaceholder",
+                                                            "Search currency (e.g. LAK, EUR, JPY)..."
+                                                        )}
+                                                    />
+                                                    {currencySearch && (
+                                                        <button
+                                                            type="button"
+                                                            className="settings-currency-search-clear"
+                                                            onClick={() =>
+                                                                setCurrencySearch(
+                                                                    ""
+                                                                )
+                                                            }
+                                                            aria-label={t(
+                                                                "settings.clearSearch",
+                                                                "Clear search"
+                                                            )}
+                                                        >
+                                                            <X size={13} />
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div className="settings-currency-picker-list">
+                                                    {extraCurrencyOptions.length ===
+                                                    0 ? (
+                                                        <div className="settings-currency-picker-empty">
+                                                            {t(
+                                                                "settings.noCurrencyFound",
+                                                                "No matching currency"
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        extraCurrencyOptions.map(
+                                                            (item) => {
+                                                                const isSelected = (
+                                                                    formData.enabledCurrencies ||
+                                                                    ["VND"]
+                                                                ).includes(
+                                                                    item.code
+                                                                );
+                                                                return (
+                                                                    <button
+                                                                        key={
+                                                                            item.code
+                                                                        }
+                                                                        type="button"
+                                                                        role="option"
+                                                                        aria-selected={
+                                                                            isSelected
+                                                                        }
+                                                                        className={`settings-currency-picker-item ${
+                                                                            isSelected
+                                                                                ? "selected"
+                                                                                : ""
+                                                                        }`}
+                                                                        onClick={() =>
+                                                                            handleToggleEnabledCurrency(
+                                                                                item.code
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <span className="settings-currency-picker-code">
+                                                                            {
+                                                                                item.code
+                                                                            }
+                                                                        </span>
+                                                                        <span className="settings-currency-picker-name">
+                                                                            {getCurrencyName(
+                                                                                item.code,
+                                                                                language
+                                                                            )}
+                                                                        </span>
+                                                                        <span className="settings-currency-picker-symbol">
+                                                                            {
+                                                                                item.symbol
+                                                                            }
+                                                                        </span>
+                                                                        <span className="settings-currency-picker-check">
+                                                                            {isSelected ? (
+                                                                                <Check
+                                                                                    size={
+                                                                                        14
+                                                                                    }
+                                                                                />
+                                                                            ) : (
+                                                                                <Plus
+                                                                                    size={
+                                                                                        14
+                                                                                    }
+                                                                                />
+                                                                            )}
+                                                                        </span>
+                                                                    </button>
+                                                                );
+                                                            }
+                                                        )
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -596,26 +828,38 @@ function Settings({
                                     </button>
                                 </div>
                                 <div className="settings-rates-grid">
-                                    <div className="settings-rate-pill">
-                                        <span>1 USD</span>
-                                        <strong>
-                                            ≈{" "}
-                                            {Math.round(1 / (rates.USD || 1 / 25400)).toLocaleString(
-                                                formData.numberFormat
-                                            )}{" "}
-                                            VND
-                                        </strong>
-                                    </div>
-                                    <div className="settings-rate-pill">
-                                        <span>1 THB</span>
-                                        <strong>
-                                            ≈{" "}
-                                            {Math.round(1 / (rates.THB || 1 / 740)).toLocaleString(
-                                                formData.numberFormat
-                                            )}{" "}
-                                            VND
-                                        </strong>
-                                    </div>
+                                    {rateDisplayCurrencies.map((code) => {
+                                        const perVnd =
+                                            rates[code] ||
+                                            FALLBACK_RATES[code] ||
+                                            1;
+                                        const vndPerUnit = 1 / perVnd;
+                                        const multiplier =
+                                            vndPerUnit < 5 ? 1000 : 1;
+                                        const displayVnd = Math.round(
+                                            vndPerUnit * multiplier
+                                        );
+                                        return (
+                                            <div
+                                                key={code}
+                                                className="settings-rate-pill"
+                                            >
+                                                <span>
+                                                    {multiplier.toLocaleString(
+                                                        formData.numberFormat
+                                                    )}{" "}
+                                                    {code}
+                                                </span>
+                                                <strong>
+                                                    ≈{" "}
+                                                    {displayVnd.toLocaleString(
+                                                        formData.numberFormat
+                                                    )}{" "}
+                                                    VND
+                                                </strong>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </section>
