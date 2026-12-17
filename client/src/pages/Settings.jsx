@@ -96,6 +96,9 @@ function Settings({
 
                 setFormData(loadedSettings);
                 setTheme(loadedSettings.theme);
+                if (settings.palette) {
+                    setPalette(settings.palette);
+                }
                 setEnabledCurrencies(loadedSettings.enabledCurrencies);
                 setCurrency(loadedSettings.currency);
                 setNumberFormat(loadedSettings.numberFormat);
@@ -107,7 +110,7 @@ function Settings({
         };
 
         loadSettings();
-    }, [t, setTheme, setCurrency, setNumberFormat, setEnabledCurrencies]);
+    }, [t, setTheme, setPalette, setCurrency, setNumberFormat, setEnabledCurrencies]);
 
     const persistSettings = (updatedSettings) => {
         setError("");
@@ -430,7 +433,14 @@ function Settings({
                                                 className={`settings-palette-card ${
                                                     isActive ? "active" : ""
                                                 }`}
-                                                onClick={() => setPalette(item.id)}
+                                                onClick={() => {
+                                                    setPalette(item.id);
+                                                    persistSettings({
+                                                        ...formData,
+                                                        theme,
+                                                        palette: item.id,
+                                                    });
+                                                }}
                                                 aria-pressed={isActive}
                                             >
                                                 <span

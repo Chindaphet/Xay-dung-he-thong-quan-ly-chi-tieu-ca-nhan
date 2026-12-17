@@ -30,7 +30,13 @@ function Budget({
     onLogout,
 }) {
     const { t, language } = useLanguage();
-    const { formatCurrency } = useCurrency();
+    const { currency, convertToVnd, convertFromVnd, formatCurrency } = useCurrency();
+    const toDisplayInput = (vndValue) => {
+        const converted = convertFromVnd(Number(vndValue) || 0);
+        return currency === "VND"
+            ? String(Math.round(converted))
+            : String(Math.round(converted * 100) / 100);
+    };
     const dateLocale =
         language === "vi" ? "vi-VN" : language === "th" ? "th-TH" : "en-US";
     const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -169,7 +175,7 @@ function Budget({
                 block: "center",
             });
         }
-    }, [isEditingBudget,t]);
+    }, [isEditingBudget]);
     useEffect(() => {
         if (editingCategoryBudgetId && categoryEditFormRef.current) {
             categoryEditFormRef.current.scrollIntoView({
@@ -177,7 +183,7 @@ function Budget({
                 block: "center",
             });
         }
-    }, [editingCategoryBudgetId,t]);
+    }, [editingCategoryBudgetId]);
     useEffect(() => {
         if (isAddingCategoryBudget && categoryAddFormRef.current) {
             categoryAddFormRef.current.scrollIntoView({
@@ -185,7 +191,7 @@ function Budget({
                 block: "center",
             });
         }
-    }, [isAddingCategoryBudget,t]);
+    }, [isAddingCategoryBudget]);
 
     const handleCreateBudget = async (event) => {
     event.preventDefault();
@@ -199,7 +205,7 @@ function Budget({
         setFormError("");
         await createBudget({
             month: selectedMonth,
-            totalAmount: amount,
+            totalAmount: convertToVnd(amount, currency),
         });
         setBudgetAmount("");
         setReloadKey((prev) => prev + 1);
@@ -222,7 +228,7 @@ function Budget({
         setUpdatingBudget(true);
         setEditBudgetError("");
         await updateBudget(budget.budgetId, {
-            totalAmount: amount,
+            totalAmount: convertToVnd(amount, currency),
         });
         setIsEditingBudget(false);
         setEditingBudgetAmount("");
@@ -256,7 +262,7 @@ function Budget({
 
             await createCategoryBudget(budget.budgetId, {
                 categoryId: selectedCategoryId,
-                amount,
+                amount: convertToVnd(amount, currency),
             });
 
             setIsAddingCategoryBudget(false);
@@ -286,7 +292,7 @@ function Budget({
             await updateCategoryBudget(
                 budget.budgetId,
                 categoryId,
-                { amount }
+                { amount: convertToVnd(amount, currency) }
             );
 
             setEditingCategoryBudgetId("");
@@ -462,14 +468,14 @@ function Budget({
         >
             <div className="budget-form-group">
                 <label htmlFor="budget-amount">
-                    {t("budget.budgetAmount")}
+                    {t("budget.budgetAmount")} ({currency})
                 </label>
 
                 <input
                     id="budget-amount"
                     type="number"
-                    min="1"
-                    step="1"
+                    min="0.01"
+                    step="any"
                     value={budgetAmount}
                     onChange={(event) => {
                         setBudgetAmount(event.target.value);
@@ -507,7 +513,7 @@ function Budget({
                                         type="button"
                                         className="budget-edit-button"
                                         onClick={() => {
-                                            setEditingBudgetAmount(String(total));
+                                            setEditingBudgetAmount(toDisplayInput(total));
                                             setEditBudgetError("");
                                             setIsEditingBudget(true);
                                         }}
@@ -537,14 +543,14 @@ function Budget({
     >
         <div className="budget-form-group">
             <label htmlFor="edit-budget-amount">
-                {t("budget.budgetAmount")}
+                {t("budget.budgetAmount")} ({currency})
             </label>
 
             <input
                 id="edit-budget-amount"
                 type="number"
-                min="1"
-                step="1"
+                min="0.01"
+                step="any"
                 value={editingBudgetAmount}
                 onChange={(event) => {
                     setEditingBudgetAmount(event.target.value);
@@ -664,14 +670,14 @@ function Budget({
 
                                     <div className="budget-form-group">
                                         <label htmlFor="category-budget-amount">
-                                            {t("budget.allocatedAmount")}
+                                            {t("budget.allocatedAmount")} ({currency})
                                         </label>
 
                                         <input
                                             id="category-budget-amount"
                                             type="number"
-                                            min="1"
-                                            step="1"
+                                            min="0.01"
+                                            step="any"
                                             value={categoryBudgetAmount}
                                             onChange={(event) => {
                                                 setCategoryBudgetAmount(event.target.value);
@@ -744,7 +750,8 @@ function Budget({
     >
         <input
             type="number"
-            min="1"
+            min="0.01"
+            step="any"
             value={editingCategoryBudgetAmount}
             onChange={(event) =>
                 setEditingCategoryBudgetAmount(event.target.value)
@@ -828,7 +835,7 @@ function Budget({
                                 className="budget-edit-category-button"
                                 onClick={() => {
                                     setEditingCategoryBudgetId(item.categoryId);
-                                    setEditingCategoryBudgetAmount(item.budgetAmount);
+                                    setEditingCategoryBudgetAmount(toDisplayInput(item.budgetAmount));
                                     setCategoryBudgetError("");
                                 }}
                             >

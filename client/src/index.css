@@ -13,12 +13,14 @@
   --primary: #4f46e5;
   --primary-dark: #4338ca;
   --primary-light: #e0e7ff;
+  --ring-primary: color-mix(in srgb, var(--primary) 26%, transparent);
   --on-primary: #ffffff;
 
   --background: #f8fafc;
   --surface: #ffffff;
   --card-background: #ffffff;
   --surface-muted: #f1f5f9;
+  --surface-alt: var(--surface-muted);
   --surface-hover: #eef2ff;
 
   --text-primary: #0f172a;

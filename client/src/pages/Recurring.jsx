@@ -49,7 +49,13 @@ function Recurring({
     onLogout,
 }) {
     const { t } = useLanguage();
-    const { formatCurrency } = useCurrency();
+    const { currency, convertToVnd, convertFromVnd, formatCurrency } = useCurrency();
+    const toDisplayInput = (vndValue) => {
+        const converted = convertFromVnd(Number(vndValue) || 0);
+        return currency === "VND"
+            ? String(Math.round(converted))
+            : String(Math.round(converted * 100) / 100);
+    };
     const recurringFormRef = useRef(null);
 
     // Data states
@@ -162,7 +168,7 @@ function Recurring({
             type: recurring.type,
             categoryId: recurring.category_id,
             paymentMethodId: recurring.payment_method_id || "",
-            amount: recurring.amount,
+            amount: toDisplayInput(recurring.amount),
             description: recurring.description || "",
             frequency: recurring.frequency,
             startDate: String(recurring.start_date).split("T")[0],
@@ -238,7 +244,7 @@ function Recurring({
             type: formData.type,
             categoryId: formData.categoryId,
             paymentMethodId: formData.paymentMethodId || null,
-            amount: Number(formData.amount),
+            amount: convertToVnd(Number(formData.amount), currency),
             description: formData.description.trim() || null,
             frequency: formData.frequency,
             startDate,
@@ -570,14 +576,14 @@ const filteredRecurring = recurringTransactions.filter(
                                         {/* Amount */}
                                         <div className="form-group">
                                             <label htmlFor="recurring-amount">
-                                                {t("recurring.amount")}
+                                                {t("recurring.amount")} ({currency})
                                             </label>
 
                                             <input
                                                 id="recurring-amount"
                                                 type="number"
                                                 min="0.01"
-                                                step="0.01"
+                                                step="any"
                                                 placeholder={t("recurring.enterAmount")}
                                                 value={formData.amount}
                                                 onChange={(event) =>
